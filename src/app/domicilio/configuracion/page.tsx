@@ -1,6 +1,7 @@
 "use client";
 
 import { ConfiguracionDomicilio } from "@/components/domicilio/ConfiguracionDomicilio";
+import { PageShell } from "@/components/hoja-lenta/PageShell";
 import { RequiereSesion } from "@/components/RequiereSesion";
 import { usePerfilRol } from "@/context/PerfilRolContext";
 import { ROL_ADMINISTRADOR, rutaInicioPorRol } from "@/lib/roles";
@@ -20,17 +21,27 @@ export default function ConfiguracionDomicilioPage() {
 
   if (cargando || rol !== ROL_ADMINISTRADOR) {
     return (
-      <main className="app-main">
-        <p role="status" className="text-sm text-muted">
-          Verificando acceso…
-        </p>
-      </main>
+      <p role="status" className="mx-auto max-w-[1240px] px-6 py-12 text-[15px] text-salvia">
+        Verificando acceso…
+      </p>
     );
   }
 
   return (
-    <main className="app-main">
-      <RequiereSesion>{() => <ConfiguracionDomicilio />}</RequiereSesion>
-    </main>
+    <RequiereSesion>
+      {() => (
+        <PageShell
+          eyebrow="Cocina y entrega"
+          title={
+            <>
+              Ajustes <i className="text-lima not-italic">domicilio</i>
+            </>
+          }
+          titleCompact
+        >
+          <ConfiguracionDomicilio />
+        </PageShell>
+      )}
+    </RequiereSesion>
   );
 }

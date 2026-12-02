@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Hoja Lenta · Pedidos a domicilio</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#F4F1DE}
+a{color:#0E3A2A}a:hover{color:#164A36}
+button{font-family:inherit;cursor:pointer}
+input{font-family:inherit}
+</style>
+</helmet>
+<div style="min-height: 100vh; font-family: 'Inter', sans-serif; color: #10201A; background-color: #F4F1DE; background-image: repeating-linear-gradient(0deg, rgba(14,58,42,.07) 0 1px, transparent 1px 56px), repeating-linear-gradient(90deg, rgba(14,58,42,.07) 0 1px, transparent 1px 56px)">
+
+<div style="background: repeating-linear-gradient(90deg, #0E3A2A 0 64px, #12432F 64px 128px); color: #F4F1DE">
+<div style="max-width: 1240px; margin: 0 auto; padding: 24px 24px 36px; display: flex; flex-direction: column; gap: 40px">
+<nav aria-label="Principal" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+<a href="#" style="text-decoration: none; color: #F4F1DE; font-family: 'Instrument Serif', serif; font-size: 30px; line-height: 1; border-left: 2px solid #CBEF5A; padding-left: 12px">hoja <i style="color: #CBEF5A">lenta</i></a>
+<div style="display: flex; flex-wrap: wrap; gap: 4px; font-size: 14px; font-weight: 500">
+<a href="#" aria-current="page" style="padding: 12px 16px; border-radius: 999px; text-decoration: none; color: #0E3A2A; background: #CBEF5A; font-weight: 600">Domicilio</a>
+<a href="Main.dc.html" style="padding: 12px 16px; border-radius: 999px; text-decoration: none; color: #F4F1DE">Productos</a>
+<a href="#" style="padding: 12px 16px; border-radius: 999px; text-decoration: none; color: #F4F1DE">Combos</a>
+<a href="#" style="padding: 12px 16px; border-radius: 999px; text-decoration: none; color: #F4F1DE">Recetas</a>
+<a href="#" style="padding: 12px 16px; border-radius: 999px; text-decoration: none; color: #F4F1DE">Inventario</a>
+</div>
+<span style="display: flex; align-items: center; gap: 10px; font-size: 14px"><span aria-hidden="true" style="width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #F4F1DE; color: #0E3A2A; font-family: 'Instrument Serif', serif; font-size: 18px; font-style: italic">J</span>Jessi · Mesero</span>
+</nav>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 28px">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: #CBEF5A">Cocina y entrega</span>
+<h1 style="margin: 0; font-family: 'Instrument Serif', serif; font-weight: 400; font-size: 104px; line-height: .9; letter-spacing: -0.03em">Pedidos <i style="color: #CBEF5A">en vivo</i></h1>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 28px">
+<div style="display: flex; align-items: flex-start; gap: 8px"><span style="font-family: 'Instrument Serif', serif; font-size: 64px; line-height: .8; color: #CBEF5A">02</span><span style="font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; line-height: 1.4">Nuevos</span></div>
+<div style="display: flex; align-items: flex-start; gap: 8px"><span style="font-family: 'Instrument Serif', serif; font-size: 64px; line-height: .8">14</span><span style="font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; line-height: 1.4">Entregados<br>hoy</span></div>
+<button aria-pressed="true" style="display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 6px 0 18px; border-radius: 999px; border: 1px solid rgba(244,241,222,.4); background: transparent; color: #F4F1DE; font-size: 14px; font-weight: 600">Recibiendo pedidos<span aria-hidden="true" style="width: 50px; height: 30px; padding: 3px; box-sizing: border-box; border-radius: 999px; display: flex; justify-content: flex-end; background: #CBEF5A"><span style="width: 24px; height: 24px; border-radius: 50%; background: #0E3A2A"></span></span></button>
+</div>
+</div>
+</div>
+</div>
+<div aria-hidden="true" style="height: 22px; background: radial-gradient(circle at 22px 0, #0E3A2A 21px, transparent 22px) 0 0 / 44px 22px repeat-x"></div>
+
+<main style="max-width: 1240px; margin: 0 auto; padding: 28px 24px 72px; display: flex; flex-direction: column; gap: 24px">
+<div role="tablist" aria-label="Vista" style="display: flex; gap: 6px; padding: 6px; border-radius: 999px; background: #0E3A2A; align-self: flex-start">
+<button role="tab" aria-selected="true" style="min-height: 44px; padding: 0 20px; border-radius: 999px; border: 0; background: #CBEF5A; color: #0E3A2A; font-size: 14px; font-weight: 600">Tablero</button>
+<button role="tab" aria-selected="false" style="min-height: 44px; padding: 0 20px; border-radius: 999px; border: 0; background: transparent; color: #F4F1DE; font-size: 14px; font-weight: 600">Terminados hoy</button>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 18px; align-items: start">
+
+<section aria-label="Nuevos" style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0 6px; display: flex; align-items: baseline; justify-content: space-between; font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase">Nuevos <span style="font-family: 'Instrument Serif', serif; font-size: 34px; font-weight: 400; letter-spacing: 0; color: #C8410C">02</span></h2>
+
+<article style="display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 28px; background: #0E3A2A; color: #F4F1DE; box-shadow: 0 0 0 4px #CBEF5A">
+<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-family: 'Instrument Serif', serif; font-size: 26px; line-height: 1">D-1204</span><span style="padding: 4px 10px; border-radius: 999px; background: #CBEF5A; color: #0E3A2A; font-size: 12px; font-weight: 700">Nuevo · 1 min</span></div>
+<span style="font-size: 13px; color: #C9D3BE">Condesa · Ana R.</span>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 15px"><li><b>2×</b> Iced matcha</li><li><b>1×</b> Chasen · batidor de bambú</li></ul>
+<p style="margin: 0; padding: 8px 12px; border-radius: 14px; background: #164A36; font-size: 13px">✎ Leche de avena en las dos</p>
+<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-family: 'Instrument Serif', serif; font-size: 26px">$590</span><span style="font-size: 12px; font-weight: 600; color: #CBEF5A">Tarjeta · autorizado</span></div>
+<div style="display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px dashed rgba(244,241,222,.3)">
+<span style="font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase">¿En cuánto sale?</span>
+<div role="group" aria-label="Tiempo estimado" style="display: flex; gap: 6px">
+<sc-for list="{{tiempos}}" as="t" hint-placeholder-count="4">
+<button onClick="{{t.pick}}" aria-pressed="{{t.selected}}" style="flex: 1; min-height: 44px; border-radius: 999px; font-size: 14px; font-weight: 600; {{t.style}}">{{t.label}}</button>
+</sc-for>
+</div>
+<div style="display: flex; gap: 8px"><button style="flex: 1; min-height: 46px; border-radius: 999px; border: 0; background: #CBEF5A; color: #0E3A2A; font-size: 15px; font-weight: 700">Aceptar · {{minutos}} min</button><button style="min-height: 46px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(244,241,222,.4); background: transparent; color: #F4F1DE; font-size: 14px">Atrás</button></div>
+</div>
+</article>
+
+<article style="display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 28px; background: #0E3A2A; color: #F4F1DE">
+<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-family: 'Instrument Serif', serif; font-size: 26px; line-height: 1">D-1203</span><span style="padding: 4px 10px; border-radius: 999px; background: #CBEF5A; color: #0E3A2A; font-size: 12px; font-weight: 700">Nuevo · 3 min</span></div>
+<span style="font-size: 13px; color: #C9D3BE">Roma Norte · Luis M.</span>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 15px"><li><b>1×</b> Matcha latte</li><li><b>1×</b> Hojicha latte</li><li><b>2×</b> Mochi de matcha</li></ul>
+<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-family: 'Instrument Serif', serif; font-size: 26px">$310</span><span style="padding: 4px 10px; border-radius: 999px; background: #F4F1DE; color: #A8370A; font-size: 12px; font-weight: 700">Cobrar · paga con $500</span></div>
+<div style="display: flex; gap: 8px"><button style="flex: 1; min-height: 46px; border-radius: 999px; border: 0; background: #CBEF5A; color: #0E3A2A; font-size: 15px; font-weight: 700">Aceptar</button><button style="min-height: 46px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(244,241,222,.4); background: transparent; color: #F4F1DE; font-size: 14px">Rechazar</button></div>
+</article>
+</section>
+
+<section aria-label="En preparación" style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0 6px; display: flex; align-items: baseline; justify-content: space-between; font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase">En preparación <span style="font-family: 'Instrument Serif', serif; font-size: 34px; font-weight: 400; letter-spacing: 0">01</span></h2>
+<article style="display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 28px; background: #FFFFFF; border: 1px solid #D9D5BC">
+<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-family: 'Instrument Serif', serif; font-size: 26px; line-height: 1">D-1201</span><span style="padding: 4px 10px; border-radius: 999px; background: #FCE3D6; color: #A8370A; font-size: 12px; font-weight: 700">17 / 20 min</span></div>
+<span style="font-size: 13px; color: #4F5D55">Hipódromo · Sofía T.</span>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 15px"><li><b>1×</b> Matcha fresa</li><li><b>1×</b> Latte y mochi<span style="display: block; font-size: 13px; color: #4F5D55">Matcha latte + Mochi de matcha</span></li></ul>
+<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-family: 'Instrument Serif', serif; font-size: 26px; color: #0E3A2A">$261</span><span style="padding: 4px 10px; border-radius: 999px; background: #CBEF5A; color: #0E3A2A; font-size: 12px; font-weight: 700">Pagado</span></div>
+<div style="display: flex; gap: 8px"><button style="flex: 1; min-height: 46px; border-radius: 999px; border: 0; background: #0E3A2A; color: #F4F1DE; font-size: 15px; font-weight: 600">Marcar listo</button><button style="min-height: 46px; padding: 0 16px; border-radius: 999px; border: 1px solid #D9D5BC; background: transparent; color: #A8370A; font-size: 14px; font-weight: 600">Cancelar</button></div>
+</article>
+</section>
+
+<section aria-label="Listos" style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0 6px; display: flex; align-items: baseline; justify-content: space-between; font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase">Listos <span style="font-family: 'Instrument Serif', serif; font-size: 34px; font-weight: 400; letter-spacing: 0">01</span></h2>
+<article style="display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 28px; background: #FFFFFF; border: 1px solid #D9D5BC">
+<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-family: 'Instrument Serif', serif; font-size: 26px; line-height: 1">D-1199</span><span style="padding: 4px 10px; border-radius: 999px; background: #EAF5C4; color: #2D4A12; font-size: 12px; font-weight: 700">22 / 30 min</span></div>
+<span style="font-size: 13px; color: #4F5D55">Escandón · Diego P.</span>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 15px"><li><b>1×</b> Matcha ceremonial · lata 30 g</li><li><b>1×</b> Chashaku · cuchara de bambú</li></ul>
+<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-family: 'Instrument Serif', serif; font-size: 26px; color: #0E3A2A">$600</span><span style="padding: 4px 10px; border-radius: 999px; background: #CBEF5A; color: #0E3A2A; font-size: 12px; font-weight: 700">Pagado</span></div>
+<div style="display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px dashed #D9D5BC">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase">¿Quién lo lleva?<input value="Toño" style="height: 46px; padding: 0 16px; border-radius: 999px; border: 1px solid #B9B59C; background: #F4F1DE; font-size: 15px; letter-spacing: 0; text-transform: none; color: #10201A"></label>
+<div style="display: flex; gap: 8px"><button style="flex: 1; min-height: 46px; border-radius: 999px; border: 0; background: #0E3A2A; color: #F4F1DE; font-size: 15px; font-weight: 600">Enviar pedido</button><button style="min-height: 46px; padding: 0 16px; border-radius: 999px; border: 1px solid #D9D5BC; background: transparent; color: #10201A; font-size: 14px">Atrás</button></div>
+</div>
+</article>
+</section>
+
+<section aria-label="En camino" style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0 6px; display: flex; align-items: baseline; justify-content: space-between; font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase">En camino <span style="font-family: 'Instrument Serif', serif; font-size: 34px; font-weight: 400; letter-spacing: 0">01</span></h2>
+<article style="display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 28px; background: #FFFFFF; border: 2px solid #C8410C">
+<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-family: 'Instrument Serif', serif; font-size: 26px; line-height: 1">D-1197</span><span style="padding: 4px 10px; border-radius: 999px; background: #C8410C; color: #FFFFFF; font-size: 12px; font-weight: 700">+3 min tarde</span></div>
+<span style="font-size: 13px; color: #4F5D55">Juárez · Mariana C. · con Toño</span>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 15px"><li><b>3×</b> Iced matcha</li><li><b>1×</b> Galleta de hojicha</li></ul>
+<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-family: 'Instrument Serif', serif; font-size: 26px; color: #0E3A2A">$345</span><span style="padding: 4px 10px; border-radius: 999px; background: #FCE3D6; color: #A8370A; font-size: 12px; font-weight: 700">Cobrar $345</span></div>
+<p style="margin: 0; padding: 10px 12px; border-radius: 14px; background: #F4F1DE; font-size: 13px">Llevar cambio <b>$155</b> · paga con $500</p>
+<button style="min-height: 46px; border-radius: 999px; border: 0; background: #0E3A2A; color: #F4F1DE; font-size: 15px; font-weight: 600">Entregado</button>
+</article>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1240}}'>
+class Component extends DCLogic {
+  state = { minutos: 20 };
+
+  renderVals() {
+    const actual = this.state.minutos;
+    const tiempos = [20, 30, 45, 60].map((m) => ({
+      label: String(m),
+      selected: m === actual,
+      style: m === actual
+        ? 'border:0;background:#F4F1DE;color:#0E3A2A'
+        : 'border:1px solid rgba(244,241,222,.4);background:transparent;color:#F4F1DE',
+      pick: () => this.setState({ minutos: m })
+    }));
+    return { tiempos: tiempos, minutos: actual };
+  }
+}
+</script>
+</body>
+</html>

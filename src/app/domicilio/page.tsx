@@ -5,10 +5,8 @@ import { RequiereSesion } from "@/components/RequiereSesion";
 
 export default function DomicilioPage() {
   return (
-    <main className="app-main app-main--pos">
-      <RequiereSesion>
-        {(session) => <TableroDomicilio session={session} />}
-      </RequiereSesion>
-    </main>
+    <RequiereSesion>
+      {(session) => <TableroDomicilio session={session} />}
+    </RequiereSesion>
   );
 }

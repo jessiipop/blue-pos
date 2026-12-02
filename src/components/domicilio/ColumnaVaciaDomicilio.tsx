@@ -1,0 +1,56 @@
+import { btnContorno } from "@/components/hoja-lenta/classes";
+
+import type { EstadoPedidoDomicilio } from "@/lib/domicilio/tipos";
+
+type Props = {
+  columna: EstadoPedidoDomicilio;
+  pausado?: boolean;
+  onReactivar?: () => void;
+  reactivando?: boolean;
+};
+
+function IconoTaza() {
+  return (
+    <svg
+      width={24}
+      height={24}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.5}
+      aria-hidden
+      className="text-salvia"
+    >
+      <path d="M6 8h12v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V8z" />
+      <path d="M18 10h1.5a2.5 2.5 0 0 1 0 5H18" />
+      <path d="M4 20h12" />
+    </svg>
+  );
+}
+
+export function ColumnaVaciaDomicilio({
+  columna,
+  pausado = false,
+  onReactivar,
+  reactivando = false,
+}: Props) {
+  const mensaje =
+    columna === "pendiente" && pausado ? "Pausado" : "Sin pedidos";
+
+  return (
+    <div className="flex min-h-[160px] flex-col items-center justify-center gap-3 rounded-[28px] border-2 border-dashed border-borde px-4 py-6">
+      <IconoTaza />
+      <p className="font-serif text-[22px] italic text-salvia">{mensaje}</p>
+      {columna === "pendiente" && pausado && onReactivar ? (
+        <button
+          type="button"
+          disabled={reactivando}
+          onClick={onReactivar}
+          className={`${btnContorno} min-h-[44px] px-4 text-[14px]`}
+        >
+          {reactivando ? "Activando…" : "Reactivar pedidos"}
+        </button>
+      ) : null}
+    </div>
+  );
+}

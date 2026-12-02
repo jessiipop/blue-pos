@@ -10,6 +10,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 # Blue POS 2.0
 
+## UI (hoja lenta)
+
+Antes de **cualquier** cambio de UI, lee **[DESIGN.md](./DESIGN.md)** y las referencias en **[docs/diseno/](./docs/diseno/)**, y síguelas al pie de la letra. No uses colores, fuentes, radios ni componentes que no estén definidos ahí (sin `#hex`, `gray-*`, estilos `cine-*` nuevos, etc.). Si el trabajo es solo lógica, no toques estilos.
+
 Cascarón para que el equipo de la capacitación construya el punto de venta. La pantalla de inicio y las tablas ya existen. La primera tarea del equipo es el login.
 
 - Los módulos (login, catálogos, ventas, inventario, combos, recetas) los construye quien esté en la sesión.

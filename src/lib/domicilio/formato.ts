@@ -44,14 +44,33 @@ export function enlaceMaps(pedido: {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(partes)}`;
 }
 
+export type BadgePago = {
+  texto: string;
+  variante: "pagado" | "efectivo" | "tarjeta";
+};
+
+export function badgePago(pedido: {
+  metodo_pago: string | null;
+  pago_estado: string;
+  total: number | null;
+}): BadgePago {
+  if (pedido.pago_estado === "pagado") {
+    return { texto: "Pagado", variante: "pagado" };
+  }
+  if (pedido.metodo_pago === "tarjeta") {
+    return { texto: "Tarjeta · pendiente", variante: "tarjeta" };
+  }
+  return {
+    texto: `Cobrar ${formatoMoneda(pedido.total ?? 0)}`,
+    variante: "efectivo",
+  };
+}
+
+/** @deprecated Usar badgePago */
 export function etiquetaPago(pedido: {
   metodo_pago: string | null;
   pago_estado: string;
   total: number | null;
-}): "Pagado" | string {
-  if (pedido.pago_estado === "pagado") {
-    return "Pagado";
-  }
-  const total = pedido.total ?? 0;
-  return `Cobrar ${formatoMoneda(total)}`;
+}): string {
+  return badgePago(pedido).texto;
 }

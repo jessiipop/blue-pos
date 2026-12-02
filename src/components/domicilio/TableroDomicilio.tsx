@@ -1,15 +1,56 @@
 "use client";
 
-import { PanelDetalleDomicilio } from "@/components/domicilio/PanelDetalleDomicilio";
+import { ColumnaVaciaDomicilio } from "@/components/domicilio/ColumnaVaciaDomicilio";
 import { TarjetaPedidoDomicilio } from "@/components/domicilio/TarjetaPedidoDomicilio";
+import { PageShell } from "@/components/hoja-lenta/PageShell";
 import { usePerfilRol } from "@/context/PerfilRolContext";
 import { crearPedidoPruebaDomicilio } from "@/lib/domicilio/crearPedidoPrueba";
 import type { ConfigDomicilio, EstadoPedidoDomicilio, PedidoDomicilioFila } from "@/lib/domicilio/tipos";
 import { ROL_ADMINISTRADOR, ROL_MESERO } from "@/lib/roles";
 import { getSupabaseBrowser } from "@/lib/supabase";
 import type { Session } from "@supabase/supabase-js";
+import {
+  bannerError,
+  bannerOk,
+  btnContorno,
+  btnContornoOscuro,
+  chipBosqueOn,
+  etiqueta,
+} from "@/components/hoja-lenta/classes";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+
+const chipTabInactiva =
+  "min-h-[44px] rounded-full bg-transparent px-5 text-[14px] font-semibold text-crema";
+
+function cifraDosDigitos(n: number): string {
+  return String(Math.max(0, n)).padStart(2, "0");
+}
+
+function CifraEncabezado({
+  valor,
+  etiquetaCifra,
+  destacada = false,
+}: {
+  valor: number;
+  etiquetaCifra: ReactNode;
+  destacada?: boolean;
+}) {
+  return (
+    <div className="flex items-start gap-2">
+      <span
+        className={`font-serif text-[64px] leading-[.8] md:text-[72px] ${
+          destacada ? "text-lima" : "text-crema"
+        }`}
+      >
+        {cifraDosDigitos(valor)}
+      </span>
+      <span className="text-[11px] font-semibold uppercase leading-[1.4] tracking-[.12em]">
+        {etiquetaCifra}
+      </span>
+    </div>
+  );
+}
 
 const COLUMNAS: { id: EstadoPedidoDomicilio; titulo: string }[] = [
   { id: "pendiente", titulo: "Nuevos" },
@@ -18,7 +59,7 @@ const COLUMNAS: { id: EstadoPedidoDomicilio; titulo: string }[] = [
   { id: "en_camino", titulo: "En camino" },
 ];
 
-const TITULO_BASE = "Blue POS 2.0 · Domicilio";
+const TITULO_BASE = "hoja lenta · Domicilio";
 
 function inicioDelDiaIso(): string {
   const d = new Date();
@@ -53,7 +94,6 @@ export function TableroDomicilio({ session }: { session: Session }) {
   const [pedidos, setPedidos] = useState<PedidoDomicilioFila[]>([]);
   const [terminados, setTerminados] = useState<PedidoDomicilioFila[]>([]);
   const [config, setConfig] = useState<ConfigDomicilio | null>(null);
-  const [seleccionId, setSeleccionId] = useState<string | null>(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [mensaje, setMensaje] = useState<string | null>(null);
@@ -64,12 +104,10 @@ export function TableroDomicilio({ session }: { session: Session }) {
   const alternarPagoPrueba = useRef(false);
   const puedeCrearPrueba = rol === ROL_MESERO || rol === ROL_ADMINISTRADOR;
 
-  const pedidoSeleccionado =
-    pedidos.find((p) => p.id === seleccionId) ??
-    terminados.find((p) => p.id === seleccionId) ??
-    null;
-
   const nuevosCount = pedidos.filter((p) => p.estado === "pendiente").length;
+  const entregadosHoy = terminados.filter((p) => p.estado === "entregado").length;
+  const tableroVacio = pedidos.length === 0;
+  const esDev = process.env.NODE_ENV === "development";
 
   const cargarConfig = useCallback(async () => {
     const { data, error: cfgError } = await supabase
@@ -237,167 +275,207 @@ export function TableroDomicilio({ session }: { session: Session }) {
     }
   }
 
+  const recibiendo = config?.recibiendo_pedidos ?? false;
+
+  const headerStats = (
+    <>
+      <CifraEncabezado valor={nuevosCount} etiquetaCifra="Nuevos" destacada />
+      <CifraEncabezado
+        valor={entregadosHoy}
+        etiquetaCifra={
+          <>
+            Entregados
+            <br />
+            hoy
+          </>
+        }
+      />
+    </>
+  );
+
+  const headerActions = (
+    <div className="flex flex-wrap items-center gap-4">
+      {esAdmin ? (
+        <Link
+          href="/domicilio/configuracion"
+          className={`${btnContornoOscuro} min-h-[48px] text-[14px]`}
+        >
+          Configuración
+        </Link>
+      ) : null}
+      <button
+        type="button"
+        aria-pressed={recibiendo}
+        disabled={!esAdmin || cambiandoRecibir || !config}
+        onClick={() => void toggleRecibiendo()}
+        className={`${btnContornoOscuro} min-h-[48px] gap-3 pl-[18px] pr-1.5 text-[14px] disabled:opacity-70`}
+      >
+        Recibiendo pedidos
+        <span
+          aria-hidden
+          className={`flex h-[30px] w-[50px] items-center rounded-full p-[3px] ${
+            recibiendo ? "justify-end bg-lima" : "justify-start bg-borde"
+          }`}
+        >
+          <span
+            className={`h-6 w-6 rounded-full ${recibiendo ? "bg-bosque" : "bg-white"}`}
+          />
+        </span>
+      </button>
+    </div>
+  );
+
   return (
-    <div className="flex flex-col gap-4">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <p className="brand-hero-eyebrow text-sm font-semibold tracking-[0.14em] uppercase">
-            Cocina y entrega
+    <PageShell
+      eyebrow="Cocina y entrega"
+      title={
+        <>
+          Pedidos <i className="text-lima not-italic">en vivo</i>
+        </>
+      }
+      stats={headerStats}
+      actions={headerActions}
+    >
+      <div className="flex flex-col gap-6">
+        {error ? (
+          <p role="alert" className={bannerError}>
+            {error}
           </p>
-          <h1 className="text-2xl font-semibold sm:text-3xl">Pedidos a domicilio</h1>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          {puedeCrearPrueba ? (
+        ) : null}
+        {mensaje ? (
+          <p role="status" className={bannerOk}>
+            {mensaje}
+          </p>
+        ) : null}
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div
+            role="tablist"
+            className="inline-flex gap-1.5 self-start rounded-full bg-bosque p-1.5"
+            aria-label="Vista"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={pestaña === "tablero"}
+              className={pestaña === "tablero" ? chipBosqueOn : chipTabInactiva}
+              onClick={() => setPestaña("tablero")}
+            >
+              Tablero
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={pestaña === "terminados"}
+              className={pestaña === "terminados" ? chipBosqueOn : chipTabInactiva}
+              onClick={() => setPestaña("terminados")}
+            >
+              Terminados hoy
+            </button>
+          </div>
+          {esDev && puedeCrearPrueba ? (
             <button
               type="button"
               disabled={creandoPrueba || cargando}
               onClick={() => void crearPedidoPrueba()}
-              className="cine-btn-secondary border-dashed px-3 py-2 text-sm disabled:opacity-60"
+              className={`${btnContorno} min-h-[44px] px-4 text-[14px]`}
               title="Genera un pedido aleatorio con la RPC crear_pedido_domicilio"
             >
-              {creandoPrueba ? "Creando…" : "Crear pedido de prueba"}
+              {creandoPrueba ? "Creando…" : "Pedido de prueba"}
             </button>
           ) : null}
-          {esAdmin ? (
-            <Link href="/domicilio/configuracion" className="cine-btn-secondary px-3 py-2 text-sm">
-              Configuración
-            </Link>
-          ) : null}
-          <label
-            className={`cine-panel flex items-center gap-3 px-4 py-2 text-sm ${
-              esAdmin ? "cursor-pointer" : "opacity-90"
-            }`}
-          >
-            <span className="font-medium">Recibiendo pedidos</span>
-            <input
-              type="checkbox"
-              checked={config?.recibiendo_pedidos ?? false}
-              disabled={!esAdmin || cambiandoRecibir}
-              onChange={() => void toggleRecibiendo()}
-              className="h-4 w-4 accent-[var(--cine-cta)]"
-            />
-          </label>
         </div>
-      </header>
 
-      {error ? (
-        <p role="alert" className="cine-banner-error px-4 py-3 text-sm">
-          {error}
-        </p>
-      ) : null}
-      {mensaje ? (
-        <p role="status" className="cine-banner-ok px-4 py-3 text-sm">
-          {mensaje}
-        </p>
-      ) : null}
-
-      <div
-        role="tablist"
-        className="flex gap-2 border-b border-line pb-1"
-        aria-label="Vistas"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={pestaña === "tablero"}
-          className={`rounded-t-lg px-4 py-2 text-sm font-semibold ${
-            pestaña === "tablero"
-              ? "bg-card text-foreground shadow-sm"
-              : "text-muted hover:text-foreground"
-          }`}
-          onClick={() => setPestaña("tablero")}
-        >
-          Tablero
-          {nuevosCount > 0 ? (
-            <span className="ml-2 rounded-full bg-[var(--cine-cta)] px-2 py-0.5 text-xs text-white">
-              {nuevosCount}
-            </span>
-          ) : null}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={pestaña === "terminados"}
-          className={`rounded-t-lg px-4 py-2 text-sm font-semibold ${
-            pestaña === "terminados"
-              ? "bg-card text-foreground shadow-sm"
-              : "text-muted hover:text-foreground"
-          }`}
-          onClick={() => setPestaña("terminados")}
-        >
-          Terminados hoy
-        </button>
-      </div>
-
-      {cargando ? (
-        <p role="status" className="text-sm text-muted">
-          Cargando pedidos…
-        </p>
-      ) : pestaña === "tablero" ? (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-          {COLUMNAS.map((col) => {
-            const lista = pedidosPorColumna(col.id);
-            return (
-              <section key={col.id} className="cine-panel flex min-h-[12rem] flex-col p-3">
-                <h2 className="mb-3 flex items-center justify-between text-sm font-semibold">
-                  {col.titulo}
-                  <span className="rounded-md bg-background px-2 py-0.5 text-xs text-muted">
-                    {lista.length}
-                  </span>
+        {cargando ? (
+          <p role="status" className="text-[15px] text-salvia">
+            Cargando pedidos…
+          </p>
+        ) : pestaña === "tablero" ? (
+          <>
+            {tableroVacio ? (
+              <article className="flex flex-col gap-3 rounded-[28px] bg-bosque p-[18px] text-crema">
+                <h2 className="font-serif text-[40px] leading-tight">
+                  Todo <i className="text-lima not-italic">tranquilo</i>
                 </h2>
-                <ul className="flex flex-1 flex-col gap-2">
-                  {lista.map((p) => (
-                    <li key={p.id}>
-                      <TarjetaPedidoDomicilio
-                        pedido={p}
-                        tiempoBaseMin={config?.tiempo_base_min ?? 30}
-                        seleccionado={p.id === seleccionId}
-                        onSeleccionar={() =>
-                          setSeleccionId((prev) => (prev === p.id ? null : p.id))
-                        }
-                      />
-                    </li>
-                  ))}
-                  {lista.length === 0 ? (
-                    <li className="py-6 text-center text-xs text-muted">Sin pedidos</li>
-                  ) : null}
-                </ul>
-              </section>
-            );
-          })}
-        </div>
-      ) : (
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {terminados.map((p) => (
-            <li key={p.id}>
-              <TarjetaPedidoDomicilio
-                pedido={p}
-                tiempoBaseMin={config?.tiempo_base_min ?? 30}
-                seleccionado={p.id === seleccionId}
-                onSeleccionar={() =>
-                  setSeleccionId((prev) => (prev === p.id ? null : p.id))
-                }
-              />
-            </li>
-          ))}
-          {terminados.length === 0 ? (
-            <li className="cine-panel col-span-full px-5 py-8 text-center text-sm text-muted">
-              No hay pedidos terminados hoy.
-            </li>
-          ) : null}
-        </ul>
-      )}
-
-      {pedidoSeleccionado ? (
-        <PanelDetalleDomicilio
-          pedido={pedidoSeleccionado}
-          tiempoBaseMin={config?.tiempo_base_min ?? 30}
-          onCerrar={() => setSeleccionId(null)}
-          onActualizado={() => void recargar()}
-          onError={setError}
-          onMensaje={setMensaje}
-        />
-      ) : null}
-    </div>
+                <p className="text-[15px]">
+                  Los pedidos nuevos aparecerán aquí y sonará una alerta.
+                </p>
+              </article>
+            ) : null}
+            <div className="grid grid-cols-1 items-start gap-[18px] sm:grid-cols-2 lg:grid-cols-4">
+              {COLUMNAS.map((col) => {
+                const lista = pedidosPorColumna(col.id);
+                return (
+                  <section
+                    key={col.id}
+                    aria-label={col.titulo}
+                    className="flex flex-col gap-3"
+                  >
+                    <h2
+                      className={`mx-1.5 flex items-baseline justify-between gap-2 ${etiqueta}`}
+                    >
+                      {col.titulo}
+                      <span
+                        className={`font-serif text-[34px] font-normal leading-none tracking-normal ${
+                          col.id === "pendiente" ? "text-naranja" : "text-tinta"
+                        }`}
+                      >
+                        {cifraDosDigitos(lista.length)}
+                      </span>
+                    </h2>
+                    <ul className="flex flex-col gap-3">
+                      {lista.map((p) => (
+                        <li key={p.id}>
+                          <TarjetaPedidoDomicilio
+                            pedido={p}
+                            tiempoBaseMin={config?.tiempo_base_min ?? 30}
+                            onActualizado={() => void recargar()}
+                          />
+                        </li>
+                      ))}
+                      {lista.length === 0 ? (
+                        <li>
+                          <ColumnaVaciaDomicilio
+                            columna={col.id}
+                            pausado={col.id === "pendiente" && !recibiendo}
+                            onReactivar={
+                              esAdmin && col.id === "pendiente" && !recibiendo
+                                ? () => void toggleRecibiendo()
+                                : undefined
+                            }
+                            reactivando={cambiandoRecibir}
+                          />
+                        </li>
+                      ) : null}
+                    </ul>
+                  </section>
+                );
+              })}
+            </div>
+          </>
+        ) : (
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {terminados.map((p) => (
+              <li key={p.id}>
+                <TarjetaPedidoDomicilio
+                  pedido={p}
+                  tiempoBaseMin={config?.tiempo_base_min ?? 30}
+                  soloLectura
+                />
+              </li>
+            ))}
+            {terminados.length === 0 ? (
+              <li className="col-span-full">
+                <div className="flex min-h-[160px] flex-col items-center justify-center gap-3 rounded-[28px] border-2 border-dashed border-borde px-4 py-6">
+                  <p className="font-serif text-[22px] italic text-salvia">
+                    Sin pedidos terminados hoy
+                  </p>
+                </div>
+              </li>
+            ) : null}
+          </ul>
+        )}
+      </div>
+    </PageShell>
   );
 }
