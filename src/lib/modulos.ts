@@ -6,6 +6,8 @@ export type Modulo = {
   listo?: boolean;
   /** Solo visible para meseros (p. ej. POS fast food). */
   soloMesero?: boolean;
+  /** Visible para mesero y administrador (domicilio). */
+  domicilioPersonal?: boolean;
 };
 
 export const modulos: Modulo[] = [
@@ -16,6 +18,15 @@ export const modulos: Modulo[] = [
     tablas: ["categorias", "unidades", "productos", "cajas"],
     ruta: "/catalogos",
     listo: true,
+  },
+  {
+    nombre: "Domicilio",
+    resumen:
+      "Tablero en tiempo real: aceptar, preparar, enviar y entregar pedidos a domicilio.",
+    tablas: ["pedidos_domicilio", "pedido_domicilio_eventos", "config_domicilio"],
+    ruta: "/domicilio",
+    listo: true,
+    domicilioPersonal: true,
   },
   {
     nombre: "Pedidos",

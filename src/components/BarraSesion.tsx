@@ -1,7 +1,13 @@
 "use client";
 
 import { usePerfilRol } from "@/context/PerfilRolContext";
-import { etiquetaRol, ROL_MESERO, rutaInicioPorRol } from "@/lib/roles";
+import {
+  etiquetaRol,
+  ROL_ADMINISTRADOR,
+  ROL_CLIENTE,
+  ROL_MESERO,
+  rutaInicioPorRol,
+} from "@/lib/roles";
 import { getSupabaseBrowser } from "@/lib/supabase";
 import type { Session } from "@supabase/supabase-js";
 import Link from "next/link";
@@ -61,12 +67,14 @@ export function BarraSesion() {
 
   const inicio = rutaInicioPorRol(rol);
   const enPedidos = pathname === "/pedidos";
+  const enDomicilio = pathname.startsWith("/domicilio");
+  const navAncho = enPedidos || enDomicilio;
 
   return (
-    <header className={`brand-nav ${enPedidos ? "brand-nav--compact" : ""}`}>
+    <header className={`brand-nav ${navAncho ? "brand-nav--compact" : ""}`}>
       <div
         className={`mx-auto flex w-full flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 ${
-          enPedidos ? "max-w-none" : "max-w-[72rem]"
+          navAncho ? "max-w-none" : "max-w-[72rem]"
         }`}
       >
         <div className="flex min-w-0 items-center justify-between gap-3">
@@ -87,12 +95,24 @@ export function BarraSesion() {
           className="brand-nav-scroll flex w-full min-w-0 items-center gap-3 overflow-x-auto pb-0.5 text-sm sm:w-auto sm:flex-wrap sm:overflow-visible"
           aria-label="Módulos"
         >
-          {rol === ROL_MESERO ? (
-            <Link href="/pedidos" className="font-medium">
-              Pedidos
+          {rol === ROL_CLIENTE ? (
+            <Link href="/menu" className="font-medium">
+              Menú
             </Link>
-          ) : (
+          ) : rol === ROL_MESERO ? (
             <>
+              <Link href="/pedidos" className="font-medium">
+                Pedidos
+              </Link>
+              <Link href="/domicilio" className="font-medium">
+                Domicilio
+              </Link>
+            </>
+          ) : rol === ROL_ADMINISTRADOR ? (
+            <>
+              <Link href="/domicilio" className="font-medium">
+                Domicilio
+              </Link>
               <Link href="/catalogos" className="font-medium">
                 Catálogos
               </Link>
@@ -106,7 +126,7 @@ export function BarraSesion() {
                 Inventario
               </Link>
             </>
-          )}
+          ) : null}
           <span className="hidden text-white/80 md:inline">
             <span className="sr-only">Sesión: </span>
             <span className="rounded-md bg-white/10 px-1.5 py-0.5 text-xs font-medium">

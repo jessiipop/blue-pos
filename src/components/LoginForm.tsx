@@ -4,7 +4,7 @@ import { FormEvent, useEffect, useId, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { getSupabaseBrowser } from "@/lib/supabase";
 import { mensajeErrorAuth } from "@/lib/authErrores";
-import { obtenerRolPerfil, ROL_MESERO } from "@/lib/roles";
+import { obtenerRolPerfil, ROL_CLIENTE } from "@/lib/roles";
 import { destinoSeguroParaRol } from "@/lib/rutas-por-rol";
 import { destinoSeguro } from "@/lib/rutas-protegidas";
 import { MENSAJE_FALTAN_VARIABLES } from "@/lib/mensajes";
@@ -190,7 +190,7 @@ export function LoginForm() {
     const rol =
       userId != null
         ? await obtenerRolPerfil(supabase, userId)
-        : ROL_MESERO;
+        : ROL_CLIENTE;
     router.replace(destinoSeguroParaRol(next, rol));
     router.refresh();
     setEnviando(false);

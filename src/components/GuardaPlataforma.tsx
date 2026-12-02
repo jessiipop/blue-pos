@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { Session } from "@supabase/supabase-js";
 import { getSupabaseBrowser } from "@/lib/supabase";
-import { obtenerRolPerfil, ROL_MESERO } from "@/lib/roles";
+import { obtenerRolPerfil, ROL_CLIENTE } from "@/lib/roles";
 import { destinoSeguroParaRol } from "@/lib/rutas-por-rol";
 import { destinoSeguro } from "@/lib/rutas-protegidas";
 
@@ -66,7 +66,7 @@ export function GuardaPlataforma({ children }: GuardaPlataformaProps) {
 
     if (session && enLogin && supabase) {
       void obtenerRolPerfil(supabase, session.user.id).then((rol) => {
-        router.replace(destinoSeguroParaRol(next, rol ?? ROL_MESERO));
+        router.replace(destinoSeguroParaRol(next, rol ?? ROL_CLIENTE));
       });
     }
   }, [enLogin, next, pathname, router, session, supabase]);

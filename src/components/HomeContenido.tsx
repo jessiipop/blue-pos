@@ -3,7 +3,11 @@
 import { usePerfilRol } from "@/context/PerfilRolContext";
 import { EstadoConexion } from "@/components/EstadoConexion";
 import { modulos, type Modulo } from "@/lib/modulos";
-import { ROL_ADMINISTRADOR, ROL_MESERO } from "@/lib/roles";
+import {
+  ROL_ADMINISTRADOR,
+  ROL_MESERO,
+  type RolPerfil,
+} from "@/lib/roles";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -17,14 +21,23 @@ function etiquetaModulo(modulo: Modulo) {
   if (modulo.nombre === "Pedidos") {
     return "Abrir pedidos";
   }
+  if (modulo.nombre === "Domicilio") {
+    return "Abrir domicilio";
+  }
   if (modulo.nombre === "Recetas") {
     return "Abrir recetas";
   }
   return "Abrir módulo";
 }
 
-function modulosVisibles(rol: typeof ROL_MESERO | typeof ROL_ADMINISTRADOR) {
+function modulosVisibles(rol: RolPerfil) {
+  if (rol !== ROL_MESERO && rol !== ROL_ADMINISTRADOR) {
+    return [];
+  }
   return modulos.filter((m) => {
+    if (m.domicilioPersonal) {
+      return rol === ROL_MESERO || rol === ROL_ADMINISTRADOR;
+    }
     if (m.soloMesero) {
       return rol === ROL_MESERO;
     }
