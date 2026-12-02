@@ -111,12 +111,14 @@ async function consultarDatosBaseVentas(
         .from("ventas")
         .select("id, folio, total, created_at")
         .eq("estado", "cobrada")
+        .eq("canal", "mostrador")
         .order("created_at", { ascending: false })
         .limit(20),
       client
         .from("ventas")
         .select("id")
         .eq("estado", "abierta")
+        .eq("canal", "mostrador")
         .order("created_at", { ascending: false })
         .limit(1),
     ]);
@@ -186,11 +188,17 @@ export function PuntoVenta({ session }: { session: Session }) {
     async (ventaId: string) => {
       const { data: ventaData, error: ventaError } = await supabase
         .from("ventas")
-        .select("id, folio, total, caja_id, estado")
+        .select("id, folio, total, caja_id, estado, canal")
         .eq("id", ventaId)
+        .eq("canal", "mostrador")
         .single();
 
-      if (ventaError || !ventaData || ventaData.estado !== "abierta") {
+      if (
+        ventaError ||
+        !ventaData ||
+        ventaData.estado !== "abierta" ||
+        ventaData.canal !== "mostrador"
+      ) {
         setVenta(null);
         setLineas([]);
         return;
@@ -405,6 +413,7 @@ export function PuntoVenta({ session }: { session: Session }) {
         caja_id: cajaId,
         folio,
         estado: "abierta",
+        canal: "mostrador",
         total: 0,
       })
       .select("id, folio, total, caja_id")

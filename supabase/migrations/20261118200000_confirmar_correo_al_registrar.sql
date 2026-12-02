@@ -10,9 +10,7 @@ set search_path = public
 as $$
 begin
   update auth.users
-  set
-    email_confirmed_at = coalesce(email_confirmed_at, now()),
-    confirmed_at = coalesce(confirmed_at, now())
+  set email_confirmed_at = coalesce(email_confirmed_at, now())
   where id = new.id;
 
   insert into public.perfiles (id) values (new.id)
@@ -23,7 +21,5 @@ end;
 $$;
 
 update auth.users
-set
-  email_confirmed_at = coalesce(email_confirmed_at, now()),
-  confirmed_at = coalesce(confirmed_at, now())
+set email_confirmed_at = coalesce(email_confirmed_at, now())
 where email_confirmed_at is null;
