@@ -1,6 +1,8 @@
 "use client";
 
+import { rutaFotoArticulo } from "@/lib/ventas/comboPresentacion";
 import { urlPortadaVentaApi } from "@/lib/ventas/portadaIlustracion";
+import { useState } from "react";
 
 type ArticuloPresentacionVisualProps = {
   nombre: string;
@@ -18,10 +20,11 @@ export function ArticuloPresentacionVisual({
   className = "",
   compacto: _compacto = false,
 }: ArticuloPresentacionVisualProps) {
-  const src = urlPortadaVentaApi(nombre, esCombo, descuentoPct);
+  const fallback = urlPortadaVentaApi(nombre, esCombo, descuentoPct);
+  const [src, setSrc] = useState(() => rutaFotoArticulo(nombre, esCombo));
 
   return (
-    <div className={`relative h-full w-full overflow-hidden bg-slate-100 ${className}`}>
+    <div className={`relative h-full w-full overflow-hidden bg-crema ${className}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={src}
@@ -29,6 +32,9 @@ export function ArticuloPresentacionVisual({
         className="h-full w-full object-cover"
         loading="lazy"
         decoding="async"
+        onError={() => {
+          if (src !== fallback) setSrc(fallback);
+        }}
       />
       {esCombo ? (
         <span className="cine-pill cine-pill--gold absolute top-2 right-2">COMBO</span>

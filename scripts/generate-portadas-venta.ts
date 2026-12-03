@@ -47,7 +47,7 @@ async function catalogoDesdeSupabase() {
 
   const [productos, componentes, existencias] = await Promise.all([
     fetchJson(
-      `${url}/rest/v1/productos?select=id,nombre,tipo,precio&activo=eq.true&order=nombre`,
+      `${url}/rest/v1/productos?select=id,nombre,tipo,precio&activo=eq.true&tipo=neq.insumo&order=nombre`,
       headers,
     ),
     fetchJson(`${url}/rest/v1/combo_componentes?select=combo_id,producto_id`, headers),
@@ -88,8 +88,10 @@ async function catalogoDesdeSupabase() {
       });
       continue;
     }
-    if ((stock.get(p.id) ?? 0) <= 0) continue;
-    if (p.precio == null) continue;
+    if (p.tipo === "insumo" || p.precio == null) continue;
+    const existencia = stock.get(p.id);
+  // Sin filas de existencias (p. ej. RLS con anon) aún generamos portada; directo con stock 0 conocido se omite.
+    if (p.tipo === "directo" && existencia !== undefined && existencia <= 0) continue;
     items.push({
       nombre: p.nombre,
       esCombo: false,

@@ -141,8 +141,12 @@ export function UnidadesCatalogo() {
 
   return (
     <CatalogoLayout
-      titulo="Unidades"
-      descripcion="Pieza, kg, litro, etc. Las unidades se eligen al definir productos."
+      eyebrow="Catálogo"
+      tituloPagina={
+        <>
+          Unidades <i className="text-lima not-italic">de medida</i>
+        </>
+      }
       error={error}
       mensaje={mensaje}
     >

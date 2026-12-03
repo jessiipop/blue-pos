@@ -2,9 +2,11 @@
 
 import {
   badgePago,
+  badgeTiempoPedido,
   enlaceMaps,
   enlaceTel,
   enlaceWhatsApp,
+  folioDomicilioVisible,
   formatoHora,
   formatoMoneda,
   minutosTranscurridos,
@@ -18,8 +20,6 @@ import {
   btnPrincipal,
   chipBosqueOff,
   chipBosqueOn,
-  tarjetaClara,
-  tarjetaOscura,
 } from "@/components/hoja-lenta/classes";
 import { getSupabaseBrowser } from "@/lib/supabase";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
@@ -42,17 +42,26 @@ type Props = {
   onActualizado?: () => void;
 };
 
-function claseMinutos(elapsed: number, estimado: number): string {
-  if (estimado <= 0) return "text-salvia";
-  if (elapsed >= estimado) return "font-semibold text-naranja-texto";
-  if (elapsed >= estimado * 0.8) return "font-semibold text-naranja-texto";
-  return "text-salvia";
-}
-
 function claseBadge(variante: ReturnType<typeof badgePago>["variante"]): string {
   if (variante === "pagado") return `${badgeBase} bg-lima text-bosque`;
   if (variante === "tarjeta") return `${badgeBase} bg-crema text-salvia ring-1 ring-inset ring-borde`;
   return `${badgeBase} bg-naranja-suave text-naranja-texto`;
+}
+
+function claseBadgeTiempo(variante: ReturnType<typeof badgeTiempoPedido>["variante"]): string {
+  if (variante === "nuevo") return `${badgeBase} bg-lima text-bosque`;
+  if (variante === "tarde") return `${badgeBase} bg-naranja text-white`;
+  if (variante === "por_vencer") return `${badgeBase} bg-naranja-suave text-naranja-texto`;
+  return `${badgeBase} bg-lima-suave text-lima-oscuro`;
+}
+
+const cardCompact = "flex flex-col gap-[10px] rounded-[28px] p-4 text-[15px]";
+
+function btnConfirmarFormulario(esOscura: boolean): string {
+  const base = esOscura
+    ? `${btnLima} mt-3 flex w-full justify-center`
+    : `${btnPrincipal} mt-3 flex w-full justify-center`;
+  return base;
 }
 
 export function TarjetaPedidoDomicilio({
@@ -62,13 +71,11 @@ export function TarjetaPedidoDomicilio({
   onActualizado,
 }: Props) {
   const supabase = getSupabaseBrowser()!;
-  const folio = pedido.ventas?.folio ?? pedido.id.slice(0, 8);
+  const folioRaw = pedido.ventas?.folio ?? pedido.id;
+  const folio = folioDomicilioVisible(pedido.ventas?.folio, pedido.venta_id);
 
   const [tick, setTick] = useState(0);
   const [lineas, setLineas] = useState<LineaDetalle[]>([]);
-  const [componentesCombo, setComponentesCombo] = useState<
-    Map<string, { nombre: string; cantidad: number }[]>
-  >(new Map());
   const [eventos, setEventos] = useState<PedidoEvento[]>([]);
   const [cargandoLineas, setCargandoLineas] = useState(true);
 
@@ -128,29 +135,6 @@ export function TarjetaPedidoDomicilio({
     })) as LineaDetalle[];
 
     setLineas(list);
-
-    const combos = list.filter((l) => l.productos?.tipo === "combo" && l.producto_id);
-    const mapa = new Map<string, { nombre: string; cantidad: number }[]>();
-    await Promise.all(
-      combos.map(async (l) => {
-        if (!l.producto_id) return;
-        const { data: comp } = await supabase
-          .from("combo_componentes")
-          .select("cantidad, productos:producto_id ( nombre )")
-          .eq("combo_id", l.producto_id);
-        const filas =
-          comp?.map((c) => {
-            const raw = c.productos as { nombre?: string } | { nombre?: string }[] | null;
-            const nombre = Array.isArray(raw) ? raw[0]?.nombre : raw?.nombre;
-            return {
-              nombre: nombre ?? "Componente",
-              cantidad: Number(c.cantidad) * l.cantidad,
-            };
-          }) ?? [];
-        mapa.set(l.id, filas);
-      }),
-    );
-    setComponentesCombo(mapa);
     setCargandoLineas(false);
   }, [supabase, pedido.venta_id]);
 
@@ -207,100 +191,90 @@ export function TarjetaPedidoDomicilio({
   }
 
   const tel = enlaceTel(pedido.telefono);
-  const wa = enlaceWhatsApp(pedido.telefono, `Hola, sobre el pedido ${folio}`);
+  const wa = enlaceWhatsApp(pedido.telefono, `Hola, sobre el pedido ${folioRaw}`);
   const maps = enlaceMaps(pedido);
 
   const motivoFinal =
     motivoSeleccionado === "Otro" ? motivoOtro.trim() : motivoSeleccionado?.trim() ?? "";
 
   const esNuevo = pedido.estado === "pendiente";
-  const tarde = !esNuevo && minutos >= estimado;
+  const tarde = !esNuevo && estimado > 0 && minutos >= estimado;
   const shell = esNuevo
-    ? `${tarjetaOscura} ring-4 ring-lima`
+    ? `${cardCompact} bg-bosque text-crema ring-4 ring-lima`
     : tarde
-      ? `${tarjetaClara} border-2 border-naranja`
-      : tarjetaClara;
+      ? `${cardCompact} border-2 border-naranja bg-white text-tinta`
+      : `${cardCompact} border border-borde bg-white text-tinta`;
   const secundario = esNuevo ? "text-salvia-oscuro" : "text-salvia";
-  const secundarioXs = `text-xs ${secundario}`;
+  const secundarioXs = `text-[13px] ${secundario}`;
+
+  const badgeTiempo = badgeTiempoPedido({
+    estado: pedido.estado,
+    minutos,
+    estimado,
+  });
+  const visibles = lineas.slice(0, 4);
+  const restantes = lineas.length - visibles.length;
+  const ubicacion =
+    [pedido.colonia, pedido.nombre_contacto].filter(Boolean).join(" · ") || "Sin colonia";
+  const verMasClass = esNuevo
+    ? "text-[13px] font-semibold text-lima underline underline-offset-2"
+    : "text-[13px] font-semibold text-bosque underline underline-offset-2";
 
   return (
-    <article className={`${shell} text-[15px]`}>
-      {esNuevo ? (
-        <span className={`${badgeBase} w-fit bg-lima text-bosque`}>
-          Nuevo · {minutos} min
-        </span>
-      ) : tarde ? (
-        <span className={`${badgeBase} bg-naranja text-white`}>Tarde</span>
-      ) : null}
-      <div className="flex items-start justify-between gap-2">
-        <span className="font-serif text-[26px] leading-none">{folio}</span>
-        <span className={`text-[13px] ${secundario}`}>{formatoHora(pedido.created_at)}</span>
-      </div>
-
-      <p className={`mt-1 text-xs ${claseMinutos(minutos, estimado)}`}>
-        {minutos} min
-        {pedido.tiempo_estimado_min ? (
-          <span className={`font-normal ${secundario}`}>
-            {" "}
-            / {pedido.tiempo_estimado_min} min est.
-          </span>
-        ) : null}
-      </p>
-
-      <p className={`mt-1 truncate text-[13px] ${secundario}`}>
-        {pedido.colonia ?? "Sin colonia"}
-      </p>
-
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <span className="font-serif text-[26px] leading-none">{formatoMoneda(pedido.total ?? 0)}</span>
+    <article className={`${shell} min-w-0`}>
+      <div className="flex min-w-0 items-start justify-between gap-2">
         <span
-          className={`rounded-md px-2 py-0.5 text-xs font-semibold ${claseBadge(pagoBadge.variante)}`}
+          className="min-w-0 flex-1 truncate font-serif text-[22px] leading-none"
+          title={folioRaw}
         >
-          {pagoBadge.texto}
+          {folio}
+        </span>
+        <span className={`shrink-0 ${claseBadgeTiempo(badgeTiempo.variante)}`}>
+          {badgeTiempo.texto}
         </span>
       </div>
 
-      <section className="mt-3 border-t border-line pt-2">
-        {cargandoLineas ? (
-          <p className={secundarioXs}>Cargando productos…</p>
-        ) : lineas.length === 0 ? (
-          <p className={secundarioXs}>Sin líneas</p>
-        ) : (
-          <ul className="space-y-2 text-xs">
-            {lineas.map((l) => (
-              <li key={l.id}>
-                <span className="font-medium">
-                  {l.cantidad}× {l.productos?.nombre ?? "Producto"}
-                </span>
-                {l.notas ? <span className={`block ${secundario}`}>{l.notas}</span> : null}
-                {componentesCombo.get(l.id)?.length ? (
-                  <ul className={`mt-0.5 text-[13px] leading-snug ${secundario}`}>
-                    {componentesCombo.get(l.id)!.map((c, i) => (
-                      <li key={i}>
-                        · {c.nombre} × {c.cantidad}
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <p className={`truncate text-[13px] ${secundario}`}>{ubicacion}</p>
+
+      {cargandoLineas ? (
+        <p className={secundarioXs}>Cargando productos…</p>
+      ) : lineas.length === 0 ? (
+        <p className={secundarioXs}>Sin líneas</p>
+      ) : (
+        <ul className="space-y-0.5 text-[15px] leading-snug">
+          {visibles.map((l) => (
+            <li key={l.id}>
+              <span className="font-semibold">{l.cantidad}×</span>{" "}
+              {l.productos?.nombre ?? "Producto"}
+            </li>
+          ))}
+          {restantes > 0 ? (
+            <li className={`text-[13px] ${secundario}`}>+{restantes} más</li>
+          ) : null}
+        </ul>
+      )}
 
       {pedido.notas ? (
         <p
-          className={`mt-2 rounded-[14px] px-3 py-2 text-[13px] ${
-            esNuevo ? "bg-bosque-3 text-crema" : "bg-lima-suave text-tinta"
+          className={`rounded-[14px] px-3 py-2 text-[13px] ${
+            esNuevo ? "bg-bosque-3 text-crema" : "bg-hover text-tinta"
           }`}
         >
-          <span className="font-semibold">Notas: </span>
           {pedido.notas}
         </p>
       ) : null}
 
+      <div className="flex min-w-0 items-center justify-between gap-2">
+        <span className="shrink-0 font-serif text-[22px] leading-none">
+          {formatoMoneda(pedido.total ?? 0)}
+        </span>
+        <span className={`max-w-[58%] shrink truncate text-right ${claseBadge(pagoBadge.variante)}`}>
+          {pagoBadge.texto}
+        </span>
+      </div>
+
       {expandido ? (
-        <section className="mt-3 space-y-3 border-t border-line pt-3 text-xs">
+        <section className="space-y-3 border-t border-dashed border-borde pt-3 text-[13px]">
           <div>
             <p className="font-semibold">Contacto</p>
             <p className="mt-0.5">{pedido.nombre_contacto ?? "—"}</p>
@@ -353,6 +327,17 @@ export function TarjetaPedidoDomicilio({
             ) : null}
           </div>
           <div>
+            <p className="font-semibold">Productos</p>
+            <ul className={`mt-1 space-y-1 ${secundario}`}>
+              {lineas.map((l) => (
+                <li key={l.id}>
+                  {l.cantidad}× {l.productos?.nombre ?? "Producto"}
+                  {l.notas ? <span className="block">{l.notas}</span> : null}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
             <p className="font-semibold">Historial</p>
             <ol className={`mt-1 space-y-0.5 ${secundario}`}>
               {eventos.map((e) => (
@@ -368,16 +353,8 @@ export function TarjetaPedidoDomicilio({
         </section>
       ) : null}
 
-      <button
-        type="button"
-        className="mt-2 text-xs font-medium text-[var(--cine-cta)] underline"
-        onClick={() => setExpandido((v) => !v)}
-      >
-        {expandido ? "Ver menos" : "Ver más"}
-      </button>
-
       {errorLocal ? (
-        <p role="alert" className="mt-2 text-xs text-danger">
+        <p role="alert" className={`${secundarioXs} text-naranja-texto`}>
           {errorLocal}
         </p>
       ) : null}
@@ -400,7 +377,7 @@ export function TarjetaPedidoDomicilio({
           <button
             type="button"
             disabled={procesando}
-            className={`${btnPrincipal} mt-3 w-full`}
+            className={btnConfirmarFormulario(esNuevo)}
             onClick={() =>
               void llamarRpc("aceptar_pedido", {
                 p_pedido_id: pedido.id,
@@ -428,7 +405,7 @@ export function TarjetaPedidoDomicilio({
               !motivoSeleccionado ||
               (motivoSeleccionado === "Otro" && !motivoOtro.trim())
             }
-            className={`${btnPrincipal} mt-3 w-full`}
+            className={btnConfirmarFormulario(esNuevo)}
             onClick={() =>
               void llamarRpc("rechazar_pedido", {
                 p_pedido_id: pedido.id,
@@ -452,7 +429,7 @@ export function TarjetaPedidoDomicilio({
           <button
             type="button"
             disabled={procesando || !repartidor.trim()}
-            className={`${btnPrincipal} mt-3 w-full`}
+            className={btnConfirmarFormulario(esNuevo)}
             onClick={() =>
               void llamarRpc("enviar_pedido", {
                 p_pedido_id: pedido.id,
@@ -486,7 +463,7 @@ export function TarjetaPedidoDomicilio({
           <button
             type="button"
             disabled={procesando}
-            className={`${btnPrincipal} mt-3 w-full`}
+            className={btnConfirmarFormulario(esNuevo)}
             onClick={() => {
               const monto =
                 pedido.metodo_pago === "efectivo"
@@ -532,6 +509,9 @@ export function TarjetaPedidoDomicilio({
           estado={pedido.estado}
           esOscura={esNuevo}
           procesando={procesando}
+          verMasClass={verMasClass}
+          expandido={expandido}
+          onToggleVerMas={() => setExpandido((v) => !v)}
           onAceptar={() => abrirModo("aceptar")}
           onRechazar={() => abrirModo("rechazar")}
           onListo={() => void llamarRpc("marcar_listo", { p_pedido_id: pedido.id })}
@@ -539,6 +519,10 @@ export function TarjetaPedidoDomicilio({
           onEnviar={() => abrirModo("enviar")}
           onEntregar={() => abrirModo("entregar")}
         />
+      ) : soloLectura ? (
+        <button type="button" className={verMasClass} onClick={() => setExpandido((v) => !v)}>
+          {expandido ? "Ver menos" : "Ver más"}
+        </button>
       ) : null}
     </article>
   );
@@ -633,6 +617,9 @@ function AccionesEstado({
   estado,
   esOscura = false,
   procesando,
+  verMasClass,
+  expandido,
+  onToggleVerMas,
   onAceptar,
   onRechazar,
   onListo,
@@ -643,6 +630,9 @@ function AccionesEstado({
   estado: PedidoDomicilioFila["estado"];
   esOscura?: boolean;
   procesando: boolean;
+  verMasClass: string;
+  expandido: boolean;
+  onToggleVerMas: () => void;
   onAceptar: () => void;
   onRechazar: () => void;
   onListo: () => void;
@@ -651,68 +641,66 @@ function AccionesEstado({
   onEntregar: () => void;
 }) {
   const guardando = procesando;
+  const verMas = (
+    <button type="button" className={`${verMasClass} shrink-0`} onClick={onToggleVerMas}>
+      {expandido ? "Ver menos" : "Ver más"}
+    </button>
+  );
+
+  const btnPClass = esOscura
+    ? "flex min-h-[44px] min-w-0 flex-1 items-center justify-center rounded-full bg-lima px-3 text-[14px] font-bold text-bosque disabled:opacity-60"
+    : "flex min-h-[44px] min-w-0 flex-1 items-center justify-center rounded-full bg-bosque px-3 text-[14px] font-semibold text-crema disabled:opacity-60";
+
+  const claseBtnS = (oscuroS: boolean) =>
+    oscuroS
+      ? "flex min-h-[44px] shrink-0 items-center justify-center rounded-full border border-crema/40 bg-transparent px-4 text-[14px] font-semibold text-crema disabled:opacity-60"
+      : "flex min-h-[44px] shrink-0 items-center justify-center rounded-full border border-borde bg-transparent px-4 text-[14px] font-semibold text-naranja-texto disabled:opacity-60";
+
+  const fila = (
+    labelP: string,
+    onP: () => void,
+    labelS: string,
+    onS: () => void,
+    oscuroS = false,
+  ) => (
+    <div className="flex w-full min-w-0 flex-col gap-2">
+      <div className="flex justify-start">{verMas}</div>
+      <div className="flex w-full min-w-0 gap-2">
+        <button
+          type="button"
+          disabled={guardando}
+          className={btnPClass}
+          onClick={onP}
+        >
+          {guardando ? "Guardando…" : labelP}
+        </button>
+        <button
+          type="button"
+          disabled={guardando}
+          className={claseBtnS(oscuroS)}
+          onClick={onS}
+        >
+          {labelS}
+        </button>
+      </div>
+    </div>
+  );
 
   switch (estado) {
     case "pendiente":
-      return (
-        <div className="mt-3 flex flex-col gap-2">
-          <button
-            type="button"
-            disabled={guardando}
-            className={`${esOscura ? btnLima : btnPrincipal} w-full`}
-            onClick={onAceptar}
-          >
-            {guardando ? "Guardando…" : "Aceptar"}
-          </button>
-          <button
-            type="button"
-            disabled={guardando}
-            className={esOscura ? `${btnContornoOscuro} w-full` : btnPeligro}
-            onClick={onRechazar}
-          >
-            Rechazar
-          </button>
-        </div>
-      );
+      return fila("Aceptar", onAceptar, "Rechazar", onRechazar, esOscura);
     case "en_preparacion":
-      return (
-        <div className="mt-3 flex flex-col gap-2">
-          <button
-            type="button"
-            disabled={guardando}
-            className={`${btnPrincipal} w-full`}
-            onClick={onListo}
-          >
-            {guardando ? "Guardando…" : "Marcar listo"}
-          </button>
-          <button type="button" disabled={guardando} className={btnPeligro} onClick={onCancelar}>
-            Cancelar
-          </button>
-        </div>
-      );
+      return fila("Marcar listo", onListo, "Cancelar", onCancelar);
     case "listo":
-      return (
-        <div className="mt-3 flex flex-col gap-2">
-          <button
-            type="button"
-            disabled={guardando}
-            className={`${btnPrincipal} w-full`}
-            onClick={onEnviar}
-          >
-            {guardando ? "Guardando…" : "Enviar"}
-          </button>
-          <button type="button" disabled={guardando} className={btnPeligro} onClick={onCancelar}>
-            Cancelar
-          </button>
-        </div>
-      );
+      return fila("Enviar", onEnviar, "Cancelar", onCancelar);
     case "en_camino":
       return (
-        <div className="mt-3">
+        <div className="flex w-full min-w-0 flex-col gap-2">
+          <div className="flex justify-start">{verMas}</div>
           <button
             type="button"
             disabled={guardando}
-            className={`${btnPrincipal} w-full`}
+            className="flex min-h-[44px] w-full items-center justify-center rounded-full bg-bosque px-4 text-[14px] font-semibold text-crema disabled:opacity-60"
             onClick={onEntregar}
           >
             {guardando ? "Guardando…" : "Entregar"}

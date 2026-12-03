@@ -131,8 +131,12 @@ export function CajasCatalogo() {
 
   return (
     <CatalogoLayout
-      titulo="Cajas"
-      descripcion="Puntos de cobro. Las ventas futuras usarán el select de cajas activas."
+      eyebrow="Catálogo"
+      tituloPagina={
+        <>
+          Cajas <i className="text-lima not-italic">activas</i>
+        </>
+      }
       error={error}
       mensaje={mensaje}
     >

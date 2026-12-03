@@ -5,8 +5,10 @@ import type { EstadoPedidoDomicilio } from "@/lib/domicilio/tipos";
 type Props = {
   columna: EstadoPedidoDomicilio;
   pausado?: boolean;
+  tableroVacio?: boolean;
   onReactivar?: () => void;
   reactivando?: boolean;
+  className?: string;
 };
 
 function IconoTaza() {
@@ -31,14 +33,31 @@ function IconoTaza() {
 export function ColumnaVaciaDomicilio({
   columna,
   pausado = false,
+  tableroVacio = false,
   onReactivar,
   reactivando = false,
+  className = "",
 }: Props) {
+  const base = `flex flex-1 flex-col items-center justify-center gap-3 rounded-[22px] border-2 border-dashed border-borde px-4 py-6 text-center ${className}`;
+
+  if (columna === "pendiente" && tableroVacio && !pausado) {
+    return (
+      <div className={base}>
+        <p className="font-serif text-[28px] leading-tight text-tinta">
+          Todo <i className="text-bosque not-italic">tranquilo</i>
+        </p>
+        <p className="text-[13px] text-salvia">
+          Aquí aparecerán los pedidos y sonará una alerta.
+        </p>
+      </div>
+    );
+  }
+
   const mensaje =
     columna === "pendiente" && pausado ? "Pausado" : "Sin pedidos";
 
   return (
-    <div className="flex min-h-[160px] flex-col items-center justify-center gap-3 rounded-[28px] border-2 border-dashed border-borde px-4 py-6">
+    <div className={base}>
       <IconoTaza />
       <p className="font-serif text-[22px] italic text-salvia">{mensaje}</p>
       {columna === "pendiente" && pausado && onReactivar ? (

@@ -27,7 +27,7 @@ function cifraDosDigitos(n: number): string {
   return String(Math.max(0, n)).padStart(2, "0");
 }
 
-function CifraEncabezado({
+function CifraEncabezadoCompact({
   valor,
   etiquetaCifra,
   destacada = false,
@@ -37,15 +37,15 @@ function CifraEncabezado({
   destacada?: boolean;
 }) {
   return (
-    <div className="flex items-start gap-2">
+    <div className="flex items-center gap-2">
       <span
-        className={`font-serif text-[64px] leading-[.8] md:text-[72px] ${
+        className={`font-serif text-[36px] leading-none ${
           destacada ? "text-lima" : "text-crema"
         }`}
       >
         {cifraDosDigitos(valor)}
       </span>
-      <span className="text-[11px] font-semibold uppercase leading-[1.4] tracking-[.12em]">
+      <span className="text-[11px] font-semibold uppercase tracking-[.12em]">
         {etiquetaCifra}
       </span>
     </div>
@@ -256,16 +256,22 @@ export function TableroDomicilio({ session }: { session: Session }) {
     return pedidos.filter((p) => p.estado === estado);
   }
 
-  async function crearPedidoPrueba() {
+  async function crearPedidosPrueba(cantidad = 1) {
     setError(null);
     setMensaje(null);
     setCreandoPrueba(true);
-    const efectivo = !alternarPagoPrueba.current;
-    alternarPagoPrueba.current = !alternarPagoPrueba.current;
     try {
-      const id = await crearPedidoPruebaDomicilio(supabase, config, efectivo);
+      const ids: string[] = [];
+      for (let i = 0; i < cantidad; i++) {
+        const efectivo = !alternarPagoPrueba.current;
+        alternarPagoPrueba.current = !alternarPagoPrueba.current;
+        const id = await crearPedidoPruebaDomicilio(supabase, config, efectivo);
+        ids.push(id.slice(0, 8));
+      }
       setMensaje(
-        `Pedido de prueba creado (${efectivo ? "efectivo" : "tarjeta"}). Id: ${id.slice(0, 8)}…`,
+        cantidad === 1
+          ? `Pedido de prueba creado. Id: ${ids[0]}…`
+          : `${cantidad} pedidos de prueba creados.`,
       );
       await recargar();
     } catch (e) {
@@ -279,17 +285,8 @@ export function TableroDomicilio({ session }: { session: Session }) {
 
   const headerStats = (
     <>
-      <CifraEncabezado valor={nuevosCount} etiquetaCifra="Nuevos" destacada />
-      <CifraEncabezado
-        valor={entregadosHoy}
-        etiquetaCifra={
-          <>
-            Entregados
-            <br />
-            hoy
-          </>
-        }
-      />
+      <CifraEncabezadoCompact valor={nuevosCount} etiquetaCifra="Nuevos" destacada />
+      <CifraEncabezadoCompact valor={entregadosHoy} etiquetaCifra="Entregados hoy" />
     </>
   );
 
@@ -327,7 +324,7 @@ export function TableroDomicilio({ session }: { session: Session }) {
 
   return (
     <PageShell
-      eyebrow="Cocina y entrega"
+      layout="compact"
       title={
         <>
           Pedidos <i className="text-lima not-italic">en vivo</i>
@@ -335,23 +332,24 @@ export function TableroDomicilio({ session }: { session: Session }) {
       }
       stats={headerStats}
       actions={headerActions}
+      mainClassName="min-h-0 gap-0"
     >
-      <div className="flex flex-col gap-6">
+      <div className="flex min-h-0 flex-1 flex-col">
         {error ? (
-          <p role="alert" className={bannerError}>
+          <p role="alert" className={`${bannerError} mb-3 shrink-0`}>
             {error}
           </p>
         ) : null}
         {mensaje ? (
-          <p role="status" className={bannerOk}>
+          <p role="status" className={`${bannerOk} mb-3 shrink-0`}>
             {mensaje}
           </p>
         ) : null}
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="mb-4 flex shrink-0 flex-wrap items-center justify-between gap-3">
           <div
             role="tablist"
-            className="inline-flex gap-1.5 self-start rounded-full bg-bosque p-1.5"
+            className="inline-flex gap-1.5 rounded-full bg-bosque p-1.5"
             aria-label="Vista"
           >
             <button
@@ -374,15 +372,26 @@ export function TableroDomicilio({ session }: { session: Session }) {
             </button>
           </div>
           {esDev && puedeCrearPrueba ? (
-            <button
-              type="button"
-              disabled={creandoPrueba || cargando}
-              onClick={() => void crearPedidoPrueba()}
-              className={`${btnContorno} min-h-[44px] px-4 text-[14px]`}
-              title="Genera un pedido aleatorio con la RPC crear_pedido_domicilio"
-            >
-              {creandoPrueba ? "Creando…" : "Pedido de prueba"}
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={creandoPrueba || cargando}
+                onClick={() => void crearPedidosPrueba(1)}
+                className={`${btnContorno} min-h-[44px] px-4 text-[14px]`}
+                title="Un pedido vía crear_pedido_domicilio"
+              >
+                {creandoPrueba ? "Creando…" : "Pedido de prueba"}
+              </button>
+              <button
+                type="button"
+                disabled={creandoPrueba || cargando}
+                onClick={() => void crearPedidosPrueba(8)}
+                className={`${btnContorno} min-h-[44px] px-4 text-[14px]`}
+                title="Ocho pedidos para probar el tablero"
+              >
+                ×8 prueba
+              </button>
+            </div>
           ) : null}
         </div>
 
@@ -391,70 +400,60 @@ export function TableroDomicilio({ session }: { session: Session }) {
             Cargando pedidos…
           </p>
         ) : pestaña === "tablero" ? (
-          <>
-            {tableroVacio ? (
-              <article className="flex flex-col gap-3 rounded-[28px] bg-bosque p-[18px] text-crema">
-                <h2 className="font-serif text-[40px] leading-tight">
-                  Todo <i className="text-lima not-italic">tranquilo</i>
-                </h2>
-                <p className="text-[15px]">
-                  Los pedidos nuevos aparecerán aquí y sonará una alerta.
-                </p>
-              </article>
-            ) : null}
-            <div className="grid grid-cols-1 items-start gap-[18px] sm:grid-cols-2 lg:grid-cols-4">
-              {COLUMNAS.map((col) => {
-                const lista = pedidosPorColumna(col.id);
-                return (
-                  <section
-                    key={col.id}
-                    aria-label={col.titulo}
-                    className="flex flex-col gap-3"
+          <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 sm:grid-cols-2 lg:h-[calc(100vh-170px-22px-64px)] lg:grid-cols-4 lg:min-h-0">
+            {COLUMNAS.map((col) => {
+              const lista = pedidosPorColumna(col.id);
+              return (
+                <section
+                  key={col.id}
+                  aria-label={col.titulo}
+                  className="flex min-h-0 flex-col gap-3 rounded-[28px] border border-borde-suave bg-white/55 p-3 lg:min-h-0"
+                >
+                  <h2
+                    className={`mx-0.5 flex shrink-0 items-baseline justify-between gap-2 ${etiqueta}`}
                   >
-                    <h2
-                      className={`mx-1.5 flex items-baseline justify-between gap-2 ${etiqueta}`}
+                    {col.titulo}
+                    <span
+                      className={`font-serif text-[34px] font-normal leading-none tracking-normal ${
+                        col.id === "pendiente" ? "text-naranja" : "text-tinta"
+                      }`}
                     >
-                      {col.titulo}
-                      <span
-                        className={`font-serif text-[34px] font-normal leading-none tracking-normal ${
-                          col.id === "pendiente" ? "text-naranja" : "text-tinta"
-                        }`}
-                      >
-                        {cifraDosDigitos(lista.length)}
-                      </span>
-                    </h2>
-                    <ul className="flex flex-col gap-3">
-                      {lista.map((p) => (
-                        <li key={p.id}>
-                          <TarjetaPedidoDomicilio
-                            pedido={p}
-                            tiempoBaseMin={config?.tiempo_base_min ?? 30}
-                            onActualizado={() => void recargar()}
-                          />
-                        </li>
-                      ))}
-                      {lista.length === 0 ? (
-                        <li>
-                          <ColumnaVaciaDomicilio
-                            columna={col.id}
-                            pausado={col.id === "pendiente" && !recibiendo}
-                            onReactivar={
-                              esAdmin && col.id === "pendiente" && !recibiendo
-                                ? () => void toggleRecibiendo()
-                                : undefined
-                            }
-                            reactivando={cambiandoRecibir}
-                          />
-                        </li>
-                      ) : null}
-                    </ul>
-                  </section>
-                );
-              })}
-            </div>
-          </>
+                      {cifraDosDigitos(lista.length)}
+                    </span>
+                  </h2>
+                  <ul className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
+                    {lista.map((p) => (
+                      <li key={p.id} className="shrink-0">
+                        <TarjetaPedidoDomicilio
+                          pedido={p}
+                          tiempoBaseMin={config?.tiempo_base_min ?? 30}
+                          onActualizado={() => void recargar()}
+                        />
+                      </li>
+                    ))}
+                    {lista.length === 0 ? (
+                      <li className="flex min-h-[120px] flex-1 flex-col">
+                        <ColumnaVaciaDomicilio
+                          className="w-full"
+                          columna={col.id}
+                          tableroVacio={tableroVacio}
+                          pausado={col.id === "pendiente" && !recibiendo}
+                          onReactivar={
+                            esAdmin && col.id === "pendiente" && !recibiendo
+                              ? () => void toggleRecibiendo()
+                              : undefined
+                          }
+                          reactivando={cambiandoRecibir}
+                        />
+                      </li>
+                    ) : null}
+                  </ul>
+                </section>
+              );
+            })}
+          </div>
         ) : (
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid min-h-0 flex-1 gap-3 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
             {terminados.map((p) => (
               <li key={p.id}>
                 <TarjetaPedidoDomicilio
@@ -466,7 +465,7 @@ export function TableroDomicilio({ session }: { session: Session }) {
             ))}
             {terminados.length === 0 ? (
               <li className="col-span-full">
-                <div className="flex min-h-[160px] flex-col items-center justify-center gap-3 rounded-[28px] border-2 border-dashed border-borde px-4 py-6">
+                <div className="flex min-h-[160px] flex-col items-center justify-center gap-3 rounded-[22px] border-2 border-dashed border-borde px-4 py-6">
                   <p className="font-serif text-[22px] italic text-salvia">
                     Sin pedidos terminados hoy
                   </p>

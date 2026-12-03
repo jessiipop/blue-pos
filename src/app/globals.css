@@ -1,87 +1,98 @@
 @import "tailwindcss";
 
-:root {
-  /* Cinépolis-inspired tokens */
-  --cine-navy: #0a1931;
-  --cine-navy-deep: #00205b;
-  --cine-cta: #0055ff;
-  --cine-cta-hover: #0066cc;
-  --cine-gold: #ffc72c;
-  --cine-surface: #f4f6f9;
-  --cine-card: #ffffff;
-  --cine-line: #e2e8f0;
-  --cine-ok: #10b981;
-  --cine-busy: #ef4444;
-
-  --background: var(--cine-surface);
-  --foreground: #0f172a;
-  --card: var(--cine-card);
-  --line: var(--cine-line);
-  --muted: #64748b;
-  --accent: var(--cine-cta);
-  --accent-hover: var(--cine-cta-hover);
-  --accent-soft: #e8f0ff;
-  --warn: #d97706;
-  --warn-soft: #fef3c7;
-  --danger: var(--cine-busy);
-  --danger-soft: #fee2e2;
-
-  /* Compat legacy brand-* */
-  --brand-green: var(--cine-cta);
-  --brand-green-deep: var(--cine-navy);
-  --brand-green-soft: var(--accent-soft);
-  --brand-cream: var(--cine-surface);
-  --brand-cream-deep: var(--cine-line);
-  --brand-terracotta: var(--cine-gold);
-  --brand-navy: var(--cine-navy);
-  --brand-navy-deep: var(--cine-navy-deep);
-  --brand-coral: var(--cine-cta);
-  --brand-coral-hover: var(--cine-cta-hover);
-  --brand-teal: var(--cine-surface);
-  --brand-teal-deep: var(--cine-line);
+@theme inline {
+  --font-serif: var(--font-instrument), Georgia, serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-line: var(--line);
-  --color-muted: var(--muted);
-  --color-accent: var(--accent);
-  --color-accent-soft: var(--accent-soft);
-  --color-warn: var(--warn);
-  --color-warn-soft: var(--warn-soft);
-  --color-danger: var(--danger);
-  --color-danger-soft: var(--danger-soft);
-  --color-brand-navy: var(--brand-navy);
-  --color-brand-coral: var(--brand-coral);
-  --color-brand-teal: var(--brand-teal);
-  --font-sans: var(--font-dm-sans);
-  --font-mono: var(--font-geist-mono);
+@theme {
+  --color-bosque: #0e3a2a;
+  --color-bosque-2: #12432f;
+  --color-bosque-3: #164a36;
+  --color-lima: #cbef5a;
+  --color-lima-suave: #eaf5c4;
+  --color-crema: #f4f1de;
+  --color-tinta: #10201a;
+  --color-salvia: #4f5d55;
+  --color-salvia-oscuro: #c9d3be;
+  --color-borde: #d9d5bc;
+  --color-borde-suave: #eeebd8;
+  --color-hover: #fbf9ee;
+  --color-naranja: #c8410c;
+  --color-naranja-texto: #a8370a;
+  --color-naranja-suave: #fce3d6;
+  --color-existencia-ok: #5e8f2a;
+  --color-insumo-punto: #b9b59c;
+  --color-lima-oscuro: #2d4a12;
+
+  --color-background: var(--color-crema);
+  --color-foreground: var(--color-tinta);
+  --color-card: #ffffff;
+  --color-line: var(--color-borde);
+  --color-muted: var(--color-salvia);
+  --color-accent: var(--color-bosque);
+  --color-accent-soft: var(--color-lima-suave);
+  --color-warn: var(--color-naranja);
+  --color-warn-soft: var(--color-naranja-suave);
+  --color-danger: var(--color-naranja-texto);
+  --color-danger-soft: var(--color-naranja-suave);
+}
+
+/* Firmas de marca (DESIGN.md §2–4) */
+.rayas {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--color-bosque) 0 64px,
+    var(--color-bosque-2) 64px 128px
+  );
+}
+.onda {
+  height: 22px;
+  background: radial-gradient(
+      circle at 22px 0,
+      var(--color-bosque) 21px,
+      transparent 22px
+    )
+    0 0 / 44px 22px repeat-x;
+}
+.cuadricula {
+  background-color: var(--color-crema);
+  background-image:
+    repeating-linear-gradient(0deg, rgb(14 58 42 / 0.07) 0 1px, transparent 1px 56px),
+    repeating-linear-gradient(90deg, rgb(14 58 42 / 0.07) 0 1px, transparent 1px 56px);
 }
 
 html {
   -webkit-text-size-adjust: 100%;
 }
 
-/* POS Cinépolis — catálogo y utilidades */
-.cine-panel {
-  background: var(--cine-card);
-  border: 1px solid var(--cine-line);
-  border-radius: 12px;
-  box-shadow: 0 4px 20px rgba(10, 25, 49, 0.06);
+body {
+  background: var(--color-crema);
+  color: var(--color-tinta);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* --- Compat: clases legacy → tokens hoja lenta --- */
+.cine-panel,
+.brand-surface,
+.concesion-panel {
+  background: #fff;
+  border: 1px solid var(--color-borde);
+  border-radius: 28px;
 }
 
 .cine-catalogo-panel {
-  background: var(--cine-card);
-  border: 1px solid var(--cine-line);
-  border-radius: 12px;
+  background: #fff;
+  border: 1px solid var(--color-borde);
+  border-radius: 32px;
   overflow: hidden;
 }
 
 .cine-catalogo-header {
-  background: linear-gradient(135deg, var(--cine-navy) 0%, var(--cine-navy-deep) 100%);
-  color: #fff;
+  background: var(--color-bosque);
+  color: var(--color-crema);
 }
 
 .cine-catalogo-grid {
@@ -89,7 +100,7 @@ html {
   grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
   gap: 0.75rem;
   padding: 1rem 1.25rem 1.25rem;
-  background: var(--cine-surface);
+  background: var(--color-crema);
   max-height: min(62vh, 720px);
   overflow-y: auto;
 }
@@ -101,115 +112,114 @@ html {
 }
 
 .cine-catalogo-card {
-  background: var(--cine-card);
+  background: #fff;
   border: 2px solid transparent;
-  border-radius: 10px;
-  box-shadow: 0 2px 12px rgba(10, 25, 49, 0.08);
-  transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease,
-    transform 0.1s ease;
+  border-radius: 16px;
+  transition: border-color 0.15s ease;
 }
 
 .cine-catalogo-card:hover:not(:disabled) {
-  box-shadow: 0 6px 20px rgba(0, 85, 255, 0.12);
+  border-color: var(--color-bosque);
 }
 
 .cine-catalogo-card--activo {
-  border-color: var(--cine-cta);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cine-cta) 22%, transparent);
+  border-color: var(--color-lima);
+  box-shadow: 0 0 0 2px var(--color-lima-suave);
 }
 
 .cine-pill {
   display: inline-flex;
   align-items: center;
   border-radius: 9999px;
-  padding: 0.2rem 0.55rem;
-  font-size: 0.65rem;
+  padding: 0.25rem 0.65rem;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .cine-pill--gold {
-  background: var(--cine-gold);
-  color: var(--cine-navy);
+  background: var(--color-lima);
+  color: var(--color-bosque);
 }
 
 .cine-pill--cta {
-  background: var(--cine-cta);
-  color: #fff;
+  background: var(--color-bosque);
+  color: var(--color-lima);
 }
 
 .cine-pill--ok {
-  background: color-mix(in srgb, var(--cine-ok) 18%, white);
-  color: #047857;
+  background: var(--color-lima-suave);
+  color: var(--color-lima-oscuro);
 }
 
 .cine-pill--busy {
-  background: color-mix(in srgb, var(--cine-busy) 14%, white);
-  color: #b91c1c;
+  background: var(--color-naranja);
+  color: #fff;
 }
 
 .cine-chip {
-  min-height: 2.75rem;
+  min-height: 44px;
   border-radius: 9999px;
-  border: 1px solid var(--cine-line);
-  background: var(--cine-card);
+  border: 1px solid var(--color-borde);
+  background: #fff;
   padding: 0.45rem 1rem;
-  font-size: 0.8125rem;
+  font-size: 14px;
   font-weight: 600;
-  color: var(--foreground);
-  transition:
-    border-color 0.15s ease,
-    background 0.15s ease,
-    color 0.15s ease;
-}
-
-.cine-chip:hover:not(:disabled) {
-  border-color: var(--cine-cta);
+  color: var(--color-tinta);
 }
 
 .cine-chip--activo {
-  border-color: var(--cine-navy);
-  background: var(--cine-navy);
-  color: #fff;
+  border-color: var(--color-bosque);
+  background: var(--color-bosque);
+  color: var(--color-crema);
 }
 
-.cine-btn-primary {
-  min-height: 2.75rem;
-  border-radius: 10px;
-  background: var(--cine-cta);
-  color: #fff;
-  font-weight: 700;
-  transition: background 0.15s ease;
-}
-
-.cine-btn-primary:hover:not(:disabled) {
-  background: var(--cine-cta-hover);
-}
-
-.cine-btn-primary:disabled {
-  opacity: 0.55;
-}
-
-.cine-btn-secondary {
-  min-height: 2.75rem;
-  border-radius: 10px;
-  border: 1px solid var(--cine-line);
-  background: var(--cine-card);
-  color: var(--cine-navy);
+.cine-btn-primary,
+.brand-btn-primary,
+.concesion-btn-agregar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  border-radius: 9999px;
+  padding: 0 1.25rem;
+  background: var(--color-bosque);
+  color: var(--color-crema);
+  font-size: 15px;
   font-weight: 600;
 }
 
+.cine-btn-primary:hover:not(:disabled),
+.brand-btn-primary:hover:not(:disabled) {
+  opacity: 0.92;
+}
+
+.cine-btn-primary:disabled,
+.brand-btn-primary:disabled {
+  opacity: 0.55;
+}
+
+.cine-btn-secondary,
+.brand-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  border-radius: 9999px;
+  border: 1px solid var(--color-borde);
+  background: transparent;
+  color: var(--color-tinta);
+  font-size: 15px;
+  font-weight: 600;
+  padding: 0 1.25rem;
+}
+
 .cine-btn-gold {
-  min-height: 2.75rem;
-  border-radius: 10px;
-  background: var(--cine-gold);
-  color: var(--cine-navy);
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  min-height: 46px;
+  border-radius: 9999px;
+  background: var(--color-lima);
+  color: var(--color-bosque);
+  font-weight: 700;
+  padding: 0 1.25rem;
 }
 
 .cine-ticket-sticky {
@@ -221,86 +231,34 @@ html {
 }
 
 .cine-pos-header {
-  background: linear-gradient(90deg, var(--cine-navy) 0%, var(--cine-navy-deep) 100%);
-  color: #fff;
-  border-bottom: 3px solid var(--cine-gold);
+  background: var(--color-bosque);
+  color: var(--color-crema);
+  border-bottom: 2px solid var(--color-lima);
 }
 
 .cine-banner-error {
-  border-radius: 10px;
-  border: 1px solid color-mix(in srgb, var(--cine-busy) 35%, transparent);
-  background: var(--danger-soft);
-  color: #b91c1c;
+  border-radius: 9999px;
+  border: 1px solid var(--color-naranja-suave);
+  background: var(--color-naranja-suave);
+  color: var(--color-naranja-texto);
 }
 
 .cine-banner-ok {
-  border-radius: 10px;
-  border: 1px solid color-mix(in srgb, var(--cine-ok) 35%, transparent);
-  background: #ecfdf5;
-  color: #047857;
+  border-radius: 9999px;
+  border: 1px solid var(--color-lima-suave);
+  background: var(--color-lima-suave);
+  color: var(--color-bosque);
 }
 
-.concesion-panel {
-  background: var(--cine-card);
-  border: 1px solid var(--cine-line);
-  border-radius: 12px;
-}
-
-.concesion-btn-agregar {
-  min-height: 2.75rem;
-  border-radius: 10px;
-  background: var(--cine-gold);
-  color: var(--cine-navy);
-  font-weight: 800;
-}
-
-body {
-  background: var(--cine-surface);
-  color: var(--foreground);
-  font-family: var(--font-sans), system-ui, sans-serif;
-  font-size: 1rem;
-  line-height: 1.55;
-}
-
-.brand-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  overflow: hidden;
+.brand-backdrop,
+.brand-shape {
+  display: none;
 }
 
 .brand-app {
   position: relative;
   z-index: 1;
-  isolation: isolate;
   min-width: 0;
-}
-
-.brand-shape {
-  position: absolute;
-  display: block;
-  opacity: 0.22;
-}
-
-.brand-shape--navy {
-  top: -12%;
-  right: -8%;
-  width: min(85vw, 520px);
-  height: 45%;
-  background: var(--cine-navy);
-  transform: rotate(8deg);
-  border-radius: 40% 60% 50% 40%;
-}
-
-.brand-shape--coral {
-  bottom: -10%;
-  left: -12%;
-  width: min(90vw, 560px);
-  height: 42%;
-  background: var(--brand-cream-deep);
-  transform: rotate(-6deg);
-  border-radius: 50% 40% 45% 55%;
 }
 
 .brand-canvas {
@@ -310,235 +268,96 @@ body {
   min-width: 0;
 }
 
-.brand-surface {
-  background: rgba(255, 255, 255, 0.97);
-  border: 1px solid var(--line);
-  box-shadow: 0 6px 24px rgba(27, 67, 50, 0.06);
-}
-
 .brand-hero-title {
-  color: var(--brand-green-deep);
-  text-wrap: balance;
+  color: var(--color-tinta);
+  font-family: var(--font-serif), Georgia, serif;
 }
 
 .brand-hero-eyebrow {
-  color: var(--brand-green);
-  letter-spacing: 0.12em;
+  color: var(--color-bosque);
+  letter-spacing: 0.14em;
 }
 
 .brand-hero-muted {
-  color: var(--muted);
+  color: var(--color-salvia);
 }
 
-/* Contenedor responsivo compartido */
+.brand-nav {
+  display: none;
+}
+
 .app-main {
-  box-sizing: border-box;
   display: flex;
   width: 100%;
   min-width: 0;
-  max-width: 72rem;
+  max-width: 1240px;
   flex: 1;
   flex-direction: column;
   margin-inline: auto;
-  padding: clamp(1rem, 4vw, 1.75rem) clamp(1rem, 4vw, 1.5rem)
-    clamp(2rem, 6vw, 3rem);
-  gap: clamp(1.5rem, 4vw, 2.5rem);
-}
-
-.app-main--narrow {
-  max-width: 56rem;
+  padding: 2rem 1.5rem 4rem;
+  gap: 1.75rem;
 }
 
 .app-main--pos {
   max-width: none;
   width: 100%;
-  padding-inline: clamp(0.75rem, 2vw, 1.5rem);
-  padding-block: clamp(0.75rem, 2vw, 1.25rem) 2rem;
+  padding-inline: 1.5rem;
+  padding-block: 1.5rem 2rem;
   gap: 1rem;
-  background: var(--cine-surface);
 }
 
-/* --- Login: explorador atenuado de fondo --- */
 .login-scene {
   position: relative;
   display: flex;
   flex: 1;
   min-height: min(100dvh, 100%);
   width: 100%;
-  min-width: 0;
   align-items: center;
   justify-content: center;
-  overflow: hidden;
+  padding: 1.5rem;
 }
 
 .login-scene__backdrop {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  background-color: var(--cine-surface);
-  background-image:
-    linear-gradient(
-      165deg,
-      rgba(255, 255, 255, 0.94) 0%,
-      rgba(244, 246, 249, 0.9) 50%,
-      rgba(232, 240, 255, 0.85) 100%
-    ),
-    url("/login-fondo.jpg");
-  background-size: cover;
-  background-position: center 72%;
-  background-repeat: no-repeat;
-  filter: saturate(0.75) brightness(1.08);
-  transform: scale(1.02);
-}
-
-/* Evita que el explorador del JPG se lea como “avatar” sobre la tarjeta */
-.login-scene__backdrop::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    ellipse 52% 48% at 50% 42%,
-    rgba(255, 255, 255, 0.98) 0%,
-    rgba(255, 255, 255, 0.6) 55%,
-    transparent 100%
-  );
-  pointer-events: none;
-}
-
-.login-scene__content {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  width: 100%;
-  min-width: 0;
-  justify-content: center;
-  padding: clamp(1.25rem, 5vw, 2.5rem) clamp(1rem, 4vw, 1.5rem);
-}
-
-.login-scene .brand-card {
-  background: #ffffff;
-  border: 1px solid var(--line);
-}
-
-.brand-login-shell {
-  background: linear-gradient(
-    145deg,
-    var(--cine-navy-deep),
-    var(--cine-navy)
-  );
-  clip-path: none;
-  border-radius: 0.75rem 0.75rem 0 0;
-}
-
-.brand-field-line {
-  border: none;
-  border-bottom: 1px solid var(--line);
-  border-radius: 0;
-  background: transparent;
-  padding: 0.55rem 0 0.7rem 2.25rem;
-  width: 100%;
-  min-width: 0;
-  outline: none;
-  font-size: 1rem;
-  color: var(--foreground);
-}
-
-.brand-field-line::placeholder {
-  color: #8a958d;
-}
-
-.brand-field-line:focus {
-  border-bottom-color: var(--cine-cta);
-}
-
-.brand-field-line--toggle {
-  padding-right: 2.25rem;
-}
-
-.brand-btn-primary {
-  background: var(--cine-cta);
-  color: #fff;
-  font-weight: 600;
-  border-radius: 0.5rem;
-  transition:
-    background 0.15s ease,
-    transform 0.1s ease;
-}
-
-.brand-btn-primary:hover:not(:disabled) {
-  background: var(--accent-hover);
-}
-
-.brand-btn-primary:disabled {
-  opacity: 0.65;
-}
-
-.brand-btn-secondary {
-  border: 1px solid var(--line);
-  border-radius: 0.5rem;
-  background: var(--card);
-  color: var(--brand-green-deep);
-  transition:
-    background 0.15s ease,
-    border-color 0.15s ease;
-}
-
-.brand-btn-secondary:hover {
-  border-color: var(--cine-cta);
-  background: var(--accent-soft);
-}
-
-.brand-card {
-  background: var(--card);
-  border-radius: 0.75rem;
-  border: 1px solid var(--line);
-  box-shadow:
-    0 20px 45px rgba(27, 67, 50, 0.1),
-    0 2px 8px rgba(27, 67, 50, 0.04);
-}
-
-.brand-nav {
-  position: relative;
-  z-index: 2;
-  background: linear-gradient(
-    90deg,
-    var(--cine-navy) 0%,
-    var(--cine-navy-deep) 100%
-  );
-  border-bottom: 3px solid var(--cine-gold);
-  color: #fff;
-}
-
-.brand-nav--compact .brand-nav-scroll {
   display: none;
 }
 
-@media (min-width: 640px) {
-  .brand-nav--compact .brand-nav-scroll {
-    display: flex;
-  }
+.login-scene__content {
+  width: 100%;
+  max-width: 24rem;
 }
 
-.brand-nav a {
-  color: rgba(255, 255, 255, 0.92);
-  white-space: nowrap;
+.brand-card,
+.login-scene .brand-card {
+  background: #fff;
+  border: 1px solid var(--color-borde);
+  border-radius: 28px;
+  padding: 1.5rem;
 }
 
-.brand-nav a:hover {
-  color: #fff;
-  text-decoration: underline;
+.brand-login-shell {
+  display: none;
 }
 
-.brand-nav-scroll {
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
+.brand-field-line {
+  height: 46px;
+  width: 100%;
+  border: 1px solid var(--color-insumo-punto);
+  border-radius: 9999px;
+  background: var(--color-crema);
+  padding: 0 1rem 0 2.75rem;
+  font-size: 15px;
+  color: var(--color-tinta);
+  outline: none;
 }
 
-main section.rounded-2xl.border-line.bg-card,
-main .rounded-2xl.border.border-line.bg-card {
-  background: rgba(255, 255, 255, 0.98);
+.brand-field-line:focus {
+  border-color: var(--color-bosque);
+}
+
+.brand-field-line::placeholder {
+  color: var(--color-salvia);
 }
 
 .overlay-scrim {
-  background: color-mix(in srgb, var(--cine-navy) 62%, transparent);
+  background: rgb(14 58 42 / 0.55);
 }

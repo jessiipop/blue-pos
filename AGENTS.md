@@ -12,7 +12,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## UI (hoja lenta)
 
-Antes de **cualquier** cambio de UI, lee **[DESIGN.md](./DESIGN.md)** y las referencias en **[docs/diseno/](./docs/diseno/)**, y síguelas al pie de la letra. No uses colores, fuentes, radios ni componentes que no estén definidos ahí (sin `#hex`, `gray-*`, estilos `cine-*` nuevos, etc.). Si el trabajo es solo lógica, no toques estilos.
+Antes de un cambio de UI, lee la sección 0 de **[DESIGN.md](./DESIGN.md)** (reglas) y solo la sección de la pantalla que vas a tocar. Las referencias de **[docs/diseno/](./docs/diseno/)** léelas solo al construir o rediseñar una pantalla completa, no para ajustes. No uses colores, fuentes, radios ni componentes que no estén definidos ahí (sin `#hex`, `gray-*`, estilos `cine-*` nuevos, etc.). Si el trabajo es solo lógica, no toques estilos.
 
 Cascarón para que el equipo de la capacitación construya el punto de venta. La pantalla de inicio y las tablas ya existen. La primera tarea del equipo es el login.
 

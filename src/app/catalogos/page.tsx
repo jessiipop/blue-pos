@@ -1,3 +1,7 @@
+"use client";
+
+import { PageShell } from "@/components/hoja-lenta/PageShell";
+import { btnPrincipal, tarjetaClara } from "@/components/hoja-lenta/classes";
 import Link from "next/link";
 
 const SECCIONES = [
@@ -14,7 +18,7 @@ const SECCIONES = [
   {
     href: "/catalogos/unidades",
     titulo: "Unidades",
-    detalle: "Pieza, kilo, litro… con abreviatura.",
+    detalle: "Pieza, gramo, mililitro… con abreviatura.",
   },
   {
     href: "/catalogos/productos",
@@ -30,40 +34,26 @@ const SECCIONES = [
 
 export default function CatalogosHubPage() {
   return (
-    <main className="app-main">
-      <header className="flex flex-col gap-3">
-        <p className="text-sm font-semibold tracking-[0.14em] text-accent uppercase">
-          Catálogos
-        </p>
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-          Tablas maestras
-        </h1>
-        <p className="max-w-2xl text-sm leading-6 text-muted">
-          Inventario, ventas y combos reutilizan los
-          mismos productos y selects de categoría, unidad y caja.
-        </p>
-        <Link
-          href="/"
-          className="w-fit text-sm font-medium text-accent hover:underline"
-        >
-          ← Inicio
-        </Link>
-      </header>
-
+    <PageShell
+      eyebrow="Catálogo"
+      title={
+        <>
+          Tablas <i className="text-lima not-italic">maestras</i>
+        </>
+      }
+      titleCompact
+    >
       <ul className="grid gap-4 sm:grid-cols-2">
         {SECCIONES.map((seccion) => (
-          <li key={seccion.href} className="cine-panel px-5 py-5">
-            <h2 className="text-lg font-semibold">{seccion.titulo}</h2>
-            <p className="mt-2 text-sm leading-6 text-muted">{seccion.detalle}</p>
-            <Link
-              href={seccion.href}
-              className="cine-btn-primary mt-4 inline-block px-4 py-2 text-sm"
-            >
+          <li key={seccion.href} className={tarjetaClara}>
+            <h2 className="font-serif text-[22px] text-bosque">{seccion.titulo}</h2>
+            <p className="text-[13px] text-salvia">{seccion.detalle}</p>
+            <Link href={seccion.href} className={`${btnPrincipal} mt-3 inline-flex`}>
               Abrir
             </Link>
           </li>
         ))}
       </ul>
-    </main>
+    </PageShell>
   );
 }

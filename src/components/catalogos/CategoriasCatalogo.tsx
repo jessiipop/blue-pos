@@ -138,8 +138,12 @@ export function CategoriasCatalogo() {
 
   return (
     <CatalogoLayout
-      titulo="Categorías"
-      descripcion="Clasificación de productos. El campo orden controla cómo aparecen en listas."
+      eyebrow="Catálogo"
+      tituloPagina={
+        <>
+          Nuestras <i className="text-lima not-italic">categorías</i>
+        </>
+      }
       error={error}
       mensaje={mensaje}
     >

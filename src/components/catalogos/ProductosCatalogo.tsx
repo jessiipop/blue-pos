@@ -11,6 +11,16 @@ import { nombreRequerido, precioValido } from "@/lib/catalogos/validacion";
 import { etiquetaProducto } from "@/lib/catalogos/etiquetas";
 import { SelectCategoria, SelectUnidad } from "@/components/catalogos/selects";
 import { selectClassName } from "@/components/catalogos/selects/selectStyles";
+import {
+  badgeBase,
+  btnContorno,
+  btnNaranja,
+  btnPeligro,
+  btnPrincipal,
+  contenedorLista,
+  etiqueta,
+  tarjetaClara,
+} from "@/components/hoja-lenta/classes";
 import { CatalogoLayout, inputClassName } from "./CatalogoLayout";
 
 type ProductoFila = Producto & {
@@ -220,15 +230,38 @@ export function ProductosCatalogo() {
     await cargar(true);
   }
 
+  function badgeTipo(t: string) {
+    if (t === "preparado") return `${badgeBase} bg-lima text-bosque`;
+    if (t === "combo") return `${badgeBase} bg-bosque text-lima`;
+    if (t === "insumo") return `${badgeBase} text-salvia ring-1 ring-inset ring-borde`;
+    return `${badgeBase} bg-crema text-bosque ring-1 ring-inset ring-bosque`;
+  }
+
+  function iniciales(nombre: string) {
+    const p = nombre.trim().split(/\s+/).slice(0, 2);
+    return p.map((x) => x[0]?.toLowerCase() ?? "").join("") || "hl";
+  }
+
+  function thumbClass(tipo: string) {
+    if (tipo === "preparado") return "bg-lima text-bosque";
+    if (tipo === "combo") return "bg-naranja text-white";
+    if (tipo === "insumo") return "bg-crema text-salvia ring-1 ring-borde";
+    return "bg-bosque text-crema";
+  }
+
   return (
     <CatalogoLayout
-      titulo="Productos"
-      descripcion="Mostrador, preparados, insumos y combos. Inventario y ventas consumen estos registros."
+      eyebrow="Catálogo"
+      tituloPagina={
+        <>
+          Todo lo que <i className="text-lima not-italic">servimos</i>
+        </>
+      }
       error={error}
       mensaje={mensaje}
     >
-      <section className="rounded-2xl border border-line bg-card px-5 py-6">
-        <h2 className="text-lg font-semibold">
+      <section className={tarjetaClara}>
+        <h2 className="font-serif text-[22px] text-bosque">
           {editId ? "Editar producto" : "Nuevo producto"}
         </h2>
         <form
@@ -313,16 +346,12 @@ export function ProductosCatalogo() {
             <button
               type="submit"
               disabled={guardando}
-              className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+              className={editId ? btnPrincipal : btnNaranja}
             >
               {guardando ? "Guardando…" : editId ? "Actualizar" : "Crear"}
             </button>
             {editId ? (
-              <button
-                type="button"
-                onClick={limpiarFormulario}
-                className="rounded-lg border border-line px-4 py-2 text-sm font-medium"
-              >
+              <button type="button" onClick={limpiarFormulario} className={btnContorno}>
                 Cancelar edición
               </button>
             ) : null}
@@ -330,61 +359,88 @@ export function ProductosCatalogo() {
         </form>
       </section>
 
-      <section className="rounded-2xl border border-line bg-card px-5 py-6">
-        <h2 className="text-lg font-semibold">Listado</h2>
+      <div className={contenedorLista}>
         {cargando ? (
-          <p className="mt-3 text-sm text-muted">Cargando…</p>
+          <p className="px-7 py-6 text-[13px] text-salvia">Cargando…</p>
         ) : filas.length === 0 ? (
-          <p className="mt-3 text-sm text-muted">Sin productos todavía.</p>
+          <p className="px-7 py-6 text-[13px] text-salvia">Sin productos todavía.</p>
         ) : (
-          <ul className="mt-4 divide-y divide-line">
-            {filas.map((fila) => {
-              const cat = relacionUno(fila.categorias);
-              const uni = relacionUno(fila.unidades);
-              return (
-                <li
-                  key={fila.id}
-                  className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"
-                >
-                  <span>
-                    <strong className="text-foreground">
-                      {etiquetaProducto(fila.nombre, fila.codigo)}
-                    </strong>
-                    <span className="ml-2 text-muted">{fila.tipo}</span>
-                    {cat ? (
-                      <span className="ml-2 text-muted">· {cat.nombre}</span>
-                    ) : null}
-                    {uni ? (
-                      <span className="ml-1 font-mono text-xs text-muted">
-                        {uni.abreviatura}
-                      </span>
-                    ) : null}
-                    {!fila.activo ? (
-                      <span className="ml-2 text-warn">inactivo</span>
-                    ) : null}
-                  </span>
-                  <span className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => empezarEdicion(fila)}
-                      className="rounded-lg border border-line px-3 py-1.5 font-medium"
-                    >
-                      Editar
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void eliminar(fila.id)}
-                      className="rounded-lg border border-danger/40 px-3 py-1.5 font-medium text-danger"
-                    >
-                      Eliminar
-                    </button>
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
+          <table className="w-full min-w-[40rem] text-left text-[15px]">
+            <thead>
+              <tr className={etiqueta}>
+                <th className="px-7 py-4 text-tinta">Producto</th>
+                <th className="px-4 py-4 text-tinta">Tipo</th>
+                <th className="px-4 py-4 text-tinta">Precio</th>
+                <th className="px-4 py-4 text-tinta">Activo</th>
+                <th className="px-7 py-4 text-tinta"> </th>
+              </tr>
+            </thead>
+            <tbody>
+              {filas.map((fila) => {
+                const cat = relacionUno(fila.categorias);
+                return (
+                  <tr
+                    key={fila.id}
+                    className={`border-t border-borde-suave hover:bg-hover ${!fila.activo ? "opacity-50" : ""}`}
+                  >
+                    <td className="px-7 py-3">
+                      <div className="flex items-center gap-3">
+                        <span
+                          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl font-serif text-[22px] italic ${thumbClass(fila.tipo)}`}
+                        >
+                          {iniciales(fila.nombre)}
+                        </span>
+                        <span>
+                          <span className="font-medium text-tinta">
+                            {etiquetaProducto(fila.nombre, fila.codigo)}
+                          </span>
+                          {cat ? (
+                            <span className="mt-0.5 block text-[13px] text-salvia">
+                              {cat.nombre}
+                            </span>
+                          ) : null}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className={badgeTipo(fila.tipo)}>{fila.tipo}</span>
+                    </td>
+                    <td className="px-4 py-3 font-serif text-[22px] text-bosque">
+                      {fila.tipo === "insumo" || fila.precio == null
+                        ? "No se vende"
+                        : new Intl.NumberFormat("es-MX", {
+                            style: "currency",
+                            currency: "MXN",
+                          }).format(fila.precio)}
+                    </td>
+                    <td className="px-4 py-3 text-[13px] text-salvia">
+                      {fila.activo ? "Sí" : "No"}
+                    </td>
+                    <td className="px-7 py-3">
+                      <div className="flex flex-wrap justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => empezarEdicion(fila)}
+                          className={btnContorno}
+                        >
+                          Editar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void eliminar(fila.id)}
+                          className={btnPeligro}
+                        >
+                          Eliminar
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         )}
-      </section>
+      </div>
     </CatalogoLayout>
   );
 }

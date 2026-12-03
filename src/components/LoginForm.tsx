@@ -206,14 +206,12 @@ export function LoginForm() {
 
   return (
     <div className="relative w-full min-w-0 max-w-[22rem] sm:max-w-md">
+      <p className="mb-6 text-center font-serif text-[30px] leading-none text-bosque">
+        hoja <i className="text-lima not-italic">lenta</i>
+      </p>
       <div className="brand-card overflow-hidden">
-        <header className="brand-login-shell px-6 py-4 text-center">
-          <h1 className="text-lg font-semibold tracking-wide text-white sm:text-xl">
-            {titulo}
-          </h1>
-        </header>
-
         <div className="px-5 pb-7 pt-6 sm:px-8 sm:pb-8">
+          <h1 className="font-serif text-[26px] text-bosque">{titulo}</h1>
           <form onSubmit={onSubmit} className="flex flex-col gap-6">
             <div className="relative">
               <IconUser className="absolute left-0 top-2 text-muted" />
@@ -292,7 +290,7 @@ export function LoginForm() {
                     setError(null);
                     setAviso(null);
                   }}
-                  className="font-medium text-brand-navy hover:underline"
+                  className="font-medium text-bosque hover:underline"
                 >
                   Crear cuenta
                 </button>
@@ -302,7 +300,7 @@ export function LoginForm() {
             {error ? (
               <p
                 role="alert"
-                className="rounded-md bg-danger-soft px-3 py-2 text-xs text-danger"
+                className="rounded-full bg-naranja-suave px-3 py-2 text-xs text-naranja-texto"
               >
                 {error}
               </p>
@@ -311,7 +309,7 @@ export function LoginForm() {
             {aviso ? (
               <p
                 role="status"
-                className="rounded-md bg-accent-soft px-3 py-2 text-xs text-accent"
+                className="rounded-full bg-lima-suave px-3 py-2 text-xs text-bosque"
               >
                 {aviso}
               </p>
@@ -320,7 +318,7 @@ export function LoginForm() {
             <button
               type="submit"
               disabled={enviando}
-              className="brand-btn-primary w-full px-4 py-3.5 text-sm uppercase tracking-wider"
+              className="brand-btn-primary w-full"
             >
               {enviando
                 ? "Espera…"
@@ -340,9 +338,7 @@ export function LoginForm() {
             ) : null}
           </form>
 
-          <p className="mt-6 text-center text-[11px] text-muted">
-            Blue POS 2.0 · Supabase Auth
-          </p>
+          <p className="mt-6 text-center text-[11px] text-salvia">hoja lenta · Supabase Auth</p>
         </div>
       </div>
     </div>

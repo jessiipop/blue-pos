@@ -13,6 +13,7 @@ Antes de tocar cualquier componente o pantalla, lee este archivo completo y síg
 6. **Títulos, cifras grandes y precios** van en Instrument Serif. **Todo lo demás** va en Inter.
 7. **Accesibilidad:** botones y links reales, área de toque mínima de 44px y nunca texto blanco sobre lima.
 8. **No cambies lógica de negocio** cuando el trabajo sea de UI.
+9. Las pantallas de administración no usan carruseles, ilustraciones decorativas ni pasos tipo wizard.
 
 ## 1. Fuentes (next/font)
 
@@ -110,6 +111,18 @@ Estructura fija:
 - **Usuario:** píldora con borde `border border-crema/35`, más un círculo crema de 36px con la inicial en serif itálica color bosque.
 - **Cifra:** número serif más una etiqueta en mayúsculas de dos líneas al lado (`text-[11px] font-semibold uppercase tracking-[.12em] leading-[1.4]`). Una cifra destacada puede ir en `text-lima`.
 
+### Variante compacta (pantallas operativas: Domicilio y POS)
+
+En pantallas que se usan todo el día, el espacio es para el trabajo, no para el título. **Esta variante tiene prioridad sobre las referencias HTML de docs/diseno/.**
+
+- Misma banda `rayas` y `onda`, pero con `pt-4 pb-5` y `gap-4`.
+- Fila 1: la navegación, igual que en la versión normal.
+- Fila 2, en una sola línea (`flex flex-wrap items-center justify-between gap-4`):
+  - A la izquierda, el título en `font-serif text-[44px] leading-none` (la palabra itálica en lima), sin etiqueta arriba.
+  - A la derecha, las cifras en serif de 36px con su etiqueta de una línea al lado, el link Configuración y el switch Recibiendo pedidos.
+- Altura total del encabezado compacto: **máximo 170px** en escritorio.
+- El contenido usa **todo el ancho**: `<main className="w-full px-6 pt-5 pb-6">`, sin `max-w`. El contenedor del encabezado compacto también es de ancho completo (`px-6`), para que la nav y el tablero queden alineados.
+
 Títulos por pantalla:
 
 | Pantalla | Etiqueta | Título |
@@ -194,22 +207,45 @@ Base: `inline-flex px-3 py-1 rounded-full text-[12px] font-bold`.
 - Pestañas (Tablero / Terminados hoy) en una píldora bosque con padding de 6px. La activa va `bg-lima text-bosque`.
 - Columnas: Nuevos, En preparación, Listos y En camino, en un grid `repeat(auto-fit, minmax(270px, 1fr))` con gap de 18px.
 - Título de columna en estilo etiqueta, con el conteo en serif de 34px (en Nuevos, el conteo va en `text-naranja`).
+- **Tarjeta de pedido compacta** (en este orden, sin repetir datos):
+  1. Fila superior: folio corto en `font-serif text-[22px]` (por ejemplo `D-0042`) a la izquierda, y a la derecha **un solo** badge de tiempo (`Nuevo · 3 min`, `17 / 20 min`, `+3 min tarde`). La hora del reloj no va en la tarjeta; está en "Ver más".
+  2. Colonia y nombre del cliente en una línea de 13px.
+  3. Productos (`1× Nombre`), máximo 4 visibles más "+N más".
+  4. Nota del cliente, solo si existe.
+  5. Fila con el total en serif de 22px a la izquierda y el badge de pago a la derecha.
+  6. Botones **lado a lado**: principal `flex-1` y secundario de ancho automático. Nunca apilados.
+  7. "Ver más" como link pequeño de 13px, alineado a la izquierda, junto a los botones o arriba de ellos. Nunca un renglón propio centrado.
+  - Padding de 16px, gap de 10px. Una tarjeta nueva sin acciones abiertas no debe pasar de **~300px de alto**.
 - **Pedido nuevo:** tarjeta oscura con `ring-4 ring-lima` y badge `Nuevo · N min` en lima. Botones lima y contorno-oscuro.
 - **Demás estados:** tarjeta clara con botones principal y peligro.
 - **Retrasado:** tarjeta clara con `border-2 border-naranja` y badge "Tarde".
 - Las acciones que piden datos (tiempo, motivo o repartidor) se abren **dentro de la tarjeta**, debajo de una línea punteada (`border-t border-dashed`). Nada de modales.
-- **Layout:** `<main>` usa `max-w-[1240px] mx-auto px-6` (el mismo ancho que el encabezado). Las 4 columnas van **lado a lado** en escritorio (`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-[18px] items-start`). Nunca van apiladas en pantallas de 1024px o más.
+- **Encabezado:** usa la **variante compacta** de la sección 4.
+- **Layout de tablero (kanban a pantalla completa):**
+  - El tablero ocupa todo el ancho y el alto restante: `grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4` con `lg:h-[calc(100vh-170px-22px-64px)]`.
+  - Cada **columna es un carril**: `rounded-[28px] bg-white/55 border border-borde-suave p-3 flex flex-col gap-3 min-h-0`.
+  - El encabezado del carril queda fijo arriba (etiqueta + conteo) y las tarjetas hacen scroll **dentro del carril** (`flex-1 overflow-y-auto`), no en la página completa.
+  - En pantallas menores de 1024px, los carriles se apilan y crecen con su contenido.
+- **Pestañas y "Pedido de prueba":** van en una sola barra arriba del tablero (`flex items-center justify-between`), con margen inferior de 16px.
 - **Pestañas:** la píldora bosque mide lo que su contenido (`inline-flex self-start`), no el ancho completo. La pestaña inactiva va sin borde: `bg-transparent text-crema`.
 - **Acciones del tablero:** el switch "Recibiendo pedidos" va **en el encabezado**, a la derecha, junto a las cifras (estilo contorno-oscuro con switch lima). "Configuración" es un link en la misma zona (solo admin). "Pedido de prueba" (solo en desarrollo) va como botón contorno pequeño a la derecha de las pestañas, nunca como acción principal.
 - **Cifras del encabezado:** `Nuevos` (en lima) y `Entregados hoy`, siempre con 2 dígitos (`02`, `14`). Los conteos de columna también van con 2 dígitos.
-- **Columna vacía:** en lugar de texto suelto, una caja de `min-h-[160px] rounded-[28px] border-2 border-dashed border-borde` centrada, con un ícono de taza de línea (24px, color salvia) y el texto "Sin pedidos" en `font-serif italic text-[22px] text-salvia`. En Nuevos, si está apagado "Recibiendo pedidos", el texto dice "Pausado" y hay un link para reactivarlo.
-- **Tablero vacío completo:** si las 4 columnas están vacías, arriba del grid va una tarjeta bosque de ancho completo con "Todo *tranquilo*" en serif de 40px (la itálica en lima) y debajo, en crema, el texto "Los pedidos nuevos aparecerán aquí y sonará una alerta."
+- **Carril vacío:** el espacio vacío **llena todo el carril** (`flex-1`) con borde `border-2 border-dashed border-borde rounded-[22px]`, centrado, con un ícono de taza de línea (24px, salvia) y "Sin pedidos" en `font-serif italic text-[22px] text-salvia`. En Nuevos, si está apagado "Recibiendo pedidos", dice "Pausado" con un link para reactivarlo.
+- **Tablero vacío completo:** **no** se agrega una tarjeta grande extra. Solo el carril Nuevos cambia su texto a "Todo *tranquilo*" (serif de 28px, la itálica en bosque) con una línea abajo: "Aquí aparecerán los pedidos y sonará una alerta." (13px, salvia).
+
+### Recetas
+- Encabezado **editorial** (sección 4), contenido `max-w-[1240px]`; título «Nuestras *recetas*».
+- Vista en **grid** de tarjetas claras (`sm:grid-cols-2`, `lg:grid-cols-3`), una por producto tipo preparado: miniatura lima 48×48 con iniciales, nombre, precio serif, lista de insumos `Nombre · cantidad unidad`; línea de costo estimado solo si todos los insumos tienen precio.
+- **Sin receta primero** en el orden de la cuadrícula; badge `bg-naranja-suave text-naranja-texto` «Sin receta» y botón principal «Crear receta» en la tarjeta.
+- **Chips** de filtro con `aria-pressed` (Todas, Con receta, Sin receta); activo `bg-lima text-bosque`, inactivo borde sobre blanco.
+- **Panel lateral** fijo a la derecha al editar (sin modal): overlay `bg-bosque/25`, ancho máx. ~440px; secciones «Detalles» e insumos con cantidad editable en línea; selector de insumo muestra la unidad (`Nombre · g`).
 
 ## 7. Checklist antes de terminar
 
 - [ ] No hay colores fuera de los tokens (busca `#` y clases como `green-`, `gray-` o `blue-`).
 - [ ] Todas las pantallas usan el mismo encabezado con rayas y onda, **con la navegación incluida** (logo, links y usuario).
-- [ ] El contenido usa el mismo ancho máximo que el encabezado (1240px) y no queda angosto al centro.
+- [ ] Pantallas editoriales (Productos, Combos, Recetas, Inventario): contenido y encabezado con el mismo `max-w-[1240px]`. Pantallas operativas (Domicilio, POS): encabezado compacto y contenido a todo el ancho.
+- [ ] En Domicilio, a 1440×900 se ven los 4 carriles completos sin hacer scroll en la página.
 - [ ] Los estados vacíos usan la caja punteada; no hay espacios grandes en blanco.
 - [ ] Los títulos y precios están en serif, y el resto en Inter.
 - [ ] Botones, chips, badges e inputs son píldoras.

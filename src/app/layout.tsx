@@ -1,55 +1,46 @@
 import type { Metadata } from "next";
+import { Instrument_Serif, Inter } from "next/font/google";
 import { Suspense, type ReactNode } from "react";
-import { DM_Sans, Geist_Mono } from "next/font/google";
-import { BrandBackdrop } from "@/components/branding/BrandBackdrop";
-import { BarraSesion } from "@/components/BarraSesion";
 import { GuardaPlataforma } from "@/components/GuardaPlataforma";
 import { GuardaRol } from "@/components/GuardaRol";
 import "./globals.css";
 
-const dmSans = DM_Sans({
-  variable: "--font-dm-sans",
+const serif = Instrument_Serif({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: "400",
+  style: ["normal", "italic"],
+  variable: "--font-instrument",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const sans = Inter({
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-inter",
 });
 
 export const metadata: Metadata = {
-  title: "Blue POS 2.0",
+  title: "hoja lenta · POS",
   description:
-    "Cascarón de un punto de venta híbrido. Varias computadoras comparten la misma base en Supabase.",
+    "Punto de venta hoja lenta — matcha y té en la Condesa. Varios puntos comparten Supabase.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html
-      lang="es"
-      className={`${dmSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full">
-        <BrandBackdrop />
+    <html lang="es" className={`${serif.variable} ${sans.variable} h-full antialiased`}>
+      <body className="min-h-full font-sans cuadricula text-tinta">
         <div className="brand-app flex min-h-full flex-col">
           <Suspense
             fallback={
-              <main className="app-main">
-                <p
-                  role="status"
-                  className="brand-surface rounded-2xl px-5 py-4 text-sm text-muted"
-                >
-                  Revisando sesión…
-                </p>
-              </main>
+              <p
+                role="status"
+                className="mx-auto max-w-[1240px] px-6 py-12 text-[15px] text-salvia"
+              >
+                Revisando sesión…
+              </p>
             }
           >
             <GuardaPlataforma>
-              <GuardaRol>
-                <BarraSesion />
-                {children}
-              </GuardaRol>
+              <GuardaRol>{children}</GuardaRol>
             </GuardaPlataforma>
           </Suspense>
         </div>

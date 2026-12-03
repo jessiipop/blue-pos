@@ -59,6 +59,12 @@ export function rutaPortadaArticulo(nombre: string, esCombo: boolean): string {
   return esCombo ? rutaPortadaCombo(nombre) : rutaPortadaProducto(nombre);
 }
 
+/** Foto generada (PNG) si existe en public/; mismo slug que las portadas SVG. */
+export function rutaFotoArticulo(nombre: string, esCombo: boolean): string {
+  const slug = slugComboNombre(nombre);
+  return esCombo ? `/combos/fotos/${slug}.png` : `/productos/fotos/${slug}.png`;
+}
+
 export function rutaImagenDescuento(descuentoPct: number): string | null {
   if (descuentoPct >= 30) return "/combos/descuento-30.png";
   if (descuentoPct >= 20) return "/combos/descuento-20.png";

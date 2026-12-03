@@ -75,7 +75,7 @@ export function CatalogoVentaCinepolis({
                 activo ? "cine-catalogo-card--activo" : ""
               }`}
             >
-              <div className="relative aspect-[4/5] w-full bg-slate-100">
+              <div className="relative aspect-[4/5] w-full bg-crema">
                 <ArticuloPresentacionVisual
                   nombre={item.nombre}
                   esCombo={item.esCombo}
@@ -97,7 +97,7 @@ export function CatalogoVentaCinepolis({
                 <p className="line-clamp-2 text-[13px] font-semibold leading-snug text-foreground">
                   {item.nombre}
                 </p>
-                <p className="font-mono text-base font-bold text-[#0055FF] tabular-nums">
+                <p className="font-serif text-base font-bold text-bosque tabular-nums">
                   {formatoMoneda(item.precioUnitario)}
                 </p>
                 <span

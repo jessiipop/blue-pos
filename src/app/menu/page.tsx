@@ -1,18 +1,27 @@
 "use client";
 
+import { PageShell } from "@/components/hoja-lenta/PageShell";
+import { tarjetaClara } from "@/components/hoja-lenta/classes";
 import { RequiereSesion } from "@/components/RequiereSesion";
 
 export default function MenuPage() {
   return (
-    <main className="app-main">
-      <RequiereSesion>
-        {() => (
-          <div className="brand-surface mx-auto max-w-lg rounded-2xl px-8 py-12 text-center">
-            <h1 className="text-2xl font-semibold">Menú</h1>
-            <p className="mt-3 text-sm text-muted">Próximamente</p>
+    <RequiereSesion>
+      {() => (
+        <PageShell
+          eyebrow="Cliente"
+          title={
+            <>
+              Nuestro <i className="text-lima not-italic">menú</i>
+            </>
+          }
+          titleCompact
+        >
+          <div className={`${tarjetaClara} mx-auto max-w-lg text-center`}>
+            <p className="text-[15px] text-salvia">Próximamente</p>
           </div>
-        )}
-      </RequiereSesion>
-    </main>
+        </PageShell>
+      )}
+    </RequiereSesion>
   );
 }

@@ -13,6 +13,21 @@ export function minutosTranscurridos(desde: string): number {
   return Math.floor((Date.now() - new Date(desde).getTime()) / 60_000);
 }
 
+/** Folio corto en tarjeta: D-0001 o abreviatura de legados largos. */
+export function folioDomicilioVisible(
+  folio: string | null | undefined,
+  ventaId: string,
+): string {
+  if (!folio) return ventaId.slice(0, 8);
+  if (/^D-\d{4}$/.test(folio)) return folio;
+  if (folio.startsWith("D-")) {
+    const sufijo = folio.match(/-([a-f0-9]{4})$/i)?.[1];
+    if (sufijo) return `D-·${sufijo}`;
+    if (folio.length > 12) return `${folio.slice(0, 10)}…`;
+  }
+  return folio.length > 14 ? `${folio.slice(0, 12)}…` : folio;
+}
+
 export function telefonoLimpio(tel: string | null | undefined): string | null {
   if (!tel) return null;
   const digits = tel.replace(/\D/g, "");
@@ -49,6 +64,36 @@ export type BadgePago = {
   variante: "pagado" | "efectivo" | "tarjeta";
 };
 
+export type VarianteBadgeTiempo = "nuevo" | "a_tiempo" | "por_vencer" | "tarde";
+
+export function badgeTiempoPedido(args: {
+  estado: string;
+  minutos: number;
+  estimado: number;
+}): { texto: string; variante: VarianteBadgeTiempo } {
+  const { estado, minutos, estimado } = args;
+  if (estado === "pendiente") {
+    return { texto: `Nuevo · ${minutos} min`, variante: "nuevo" };
+  }
+  if (estimado > 0 && minutos >= estimado) {
+    const extra = minutos - estimado;
+    return {
+      texto: extra > 0 ? `+${extra} min tarde` : "Tarde",
+      variante: "tarde",
+    };
+  }
+  if (estimado > 0 && minutos >= estimado * 0.8) {
+    return {
+      texto: `${minutos} / ${estimado} min`,
+      variante: "por_vencer",
+    };
+  }
+  if (estimado > 0) {
+    return { texto: `${minutos} / ${estimado} min`, variante: "a_tiempo" };
+  }
+  return { texto: `${minutos} min`, variante: "a_tiempo" };
+}
+
 export function badgePago(pedido: {
   metodo_pago: string | null;
   pago_estado: string;
@@ -58,7 +103,7 @@ export function badgePago(pedido: {
     return { texto: "Pagado", variante: "pagado" };
   }
   if (pedido.metodo_pago === "tarjeta") {
-    return { texto: "Tarjeta · pendiente", variante: "tarjeta" };
+    return { texto: "Tarjeta", variante: "tarjeta" };
   }
   return {
     texto: `Cobrar ${formatoMoneda(pedido.total ?? 0)}`,
