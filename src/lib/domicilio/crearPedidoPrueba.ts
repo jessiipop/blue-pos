@@ -22,32 +22,41 @@ function mezclar<T>(arr: T[]): T[] {
   return copia;
 }
 
+export type ResultadoPedidoPrueba = {
+  id: string;
+  ventaId: string;
+  folio: string | null;
+  tipoEntrega: "envio" | "recoger";
+  metodoPago: "tarjeta" | "en_tienda";
+};
+
 /** Solo desarrollo: inserta un pedido vía RPC con catálogo y config actuales. */
 export async function crearPedidoPruebaDomicilio(
   supabase: SupabaseClient,
   config: ConfigDomicilio | null,
-  usarEfectivo: boolean,
-): Promise<string> {
+  usarRecogerEnTienda: boolean,
+): Promise<ResultadoPedidoPrueba> {
   if (!config?.recibiendo_pedidos) {
     throw new Error(
       "Activa «Recibiendo pedidos» para crear un pedido de prueba.",
     );
   }
 
-  const { data: productos, error: prodError } = await supabase
-    .from("productos")
-    .select("id")
-    .eq("activo", true)
-    .in("tipo", ["directo", "preparado", "combo"]);
-
-  if (prodError) {
-    throw new Error(prodError.message);
+  const { data: catalogo, error: catError } = await supabase.rpc("catalogo_cliente");
+  if (catError) {
+    throw new Error(catError.message);
   }
-  if (!productos?.length) {
-    throw new Error("No hay productos vendibles en el catálogo.");
+  const disponibles = (catalogo ?? []).filter(
+    (p: { disponible?: boolean }) => p.disponible === true,
+  ) as { id: string }[];
+
+  if (!disponibles.length) {
+    throw new Error(
+      "No hay productos con stock suficiente. Revisa inventario o sembrado en Supabase.",
+    );
   }
 
-  const ids = mezclar(productos.map((p) => p.id));
+  const ids = mezclar(disponibles.map((p) => p.id));
   const cantidad = Math.min(elegirCantidadProductos(), ids.length);
   const items = ids.slice(0, cantidad).map((producto_id) => ({
     producto_id,
@@ -56,28 +65,28 @@ export async function crearPedidoPruebaDomicilio(
 
   const cp = cpValido(config);
   const sufijo = Date.now().toString(36).slice(-4);
+  const tipo_entrega = usarRecogerEnTienda ? "recoger" : "envio";
+  const metodo_pago = usarRecogerEnTienda ? "en_tienda" : "tarjeta";
 
   const contacto = {
     nombre_contacto: `Prueba ${sufijo}`,
     telefono: "5559876543",
-    calle: "Av. Insurgentes Sur",
-    numero: "1234",
-    colonia: "Del Valle",
-    cp,
+    calle: tipo_entrega === "envio" ? "Av. Insurgentes Sur" : null,
+    numero: tipo_entrega === "envio" ? "1234" : null,
+    colonia: tipo_entrega === "envio" ? "Del Valle" : null,
+    cp: tipo_entrega === "envio" ? cp : null,
     referencias: "Pedido generado en desarrollo",
     notas: "Prueba automática del tablero",
   };
 
-  const metodo_pago = usarEfectivo ? "efectivo" : "tarjeta";
-  const paga_con = usarEfectivo ? 2000 : undefined;
-
   const { data: pedidoId, error: rpcError } = await supabase.rpc(
-    "crear_pedido_domicilio",
+    "crear_pedido_cliente",
     {
       items,
       contacto,
       metodo_pago,
-      paga_con: paga_con ?? null,
+      tipo_entrega,
+      paga_con: null,
     },
   );
 
@@ -88,5 +97,39 @@ export async function crearPedidoPruebaDomicilio(
     throw new Error("La RPC no devolvió el id del pedido.");
   }
 
-  return String(pedidoId);
+  if (metodo_pago === "tarjeta") {
+    const { error: pagoError } = await supabase.rpc("domicilio_simular_pago_prueba", {
+      p_pedido_id: pedidoId,
+    });
+    if (pagoError) {
+      throw new Error(
+        `Pedido creado pero sin pago de prueba: ${pagoError.message}. Aplica la migración domicilio_pago_prueba en Supabase.`,
+      );
+    }
+  }
+
+  const { data: fila, error: folioError } = await supabase
+    .from("pedidos_domicilio")
+    .select("venta_id, ventas ( folio )")
+    .eq("id", pedidoId)
+    .maybeSingle();
+
+  if (folioError) {
+    throw new Error(folioError.message);
+  }
+
+  const ventasRaw = fila?.ventas as
+    | { folio: string | null }
+    | { folio: string | null }[]
+    | null
+    | undefined;
+  const ventas = Array.isArray(ventasRaw) ? (ventasRaw[0] ?? null) : (ventasRaw ?? null);
+
+  return {
+    id: String(pedidoId),
+    ventaId: String(fila?.venta_id ?? ""),
+    folio: ventas?.folio ?? null,
+    tipoEntrega: tipo_entrega,
+    metodoPago: metodo_pago,
+  };
 }

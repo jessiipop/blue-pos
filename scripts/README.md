@@ -23,7 +23,7 @@ El script crea datos efímeros, comprueba unicidad y el embed FK, y los borra. E
 
 Aplica [`supabase/migrations/20261120120000_perfiles_rol.sql`](../supabase/migrations/20261120120000_perfiles_rol.sql) en el SQL Editor.
 
-Tras registrarse, cada usuario queda con `perfiles.rol = 'mesero'` (solo `/pedidos`). Para dar acceso de back office:
+Tras registrarse, cada usuario queda con `perfiles.rol = 'mesero'` (`/mostrador` y `/pedidos`). Para dar acceso de back office:
 
 ```sql
 update public.perfiles

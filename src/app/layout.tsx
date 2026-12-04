@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import { Instrument_Serif, Inter } from "next/font/google";
-import { Suspense, type ReactNode } from "react";
-import { GuardaPlataforma } from "@/components/GuardaPlataforma";
-import { GuardaRol } from "@/components/GuardaRol";
+import type { ReactNode } from "react";
 import "./globals.css";
 
 const serif = Instrument_Serif({
@@ -19,31 +17,16 @@ const sans = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "hoja lenta · POS",
+  title: "hoja lenta",
   description:
-    "Punto de venta hoja lenta — matcha y té en la Condesa. Varios puntos comparten Supabase.",
+    "Matcha y té en la Condesa — tienda en línea y punto de venta hoja lenta.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="es" className={`${serif.variable} ${sans.variable} h-full antialiased`}>
       <body className="min-h-full font-sans cuadricula text-tinta">
-        <div className="brand-app flex min-h-full flex-col">
-          <Suspense
-            fallback={
-              <p
-                role="status"
-                className="mx-auto max-w-[1240px] px-6 py-12 text-[15px] text-salvia"
-              >
-                Revisando sesión…
-              </p>
-            }
-          >
-            <GuardaPlataforma>
-              <GuardaRol>{children}</GuardaRol>
-            </GuardaPlataforma>
-          </Suspense>
-        </div>
+        <div className="brand-app flex min-h-full flex-col">{children}</div>
       </body>
     </html>
   );

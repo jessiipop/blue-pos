@@ -25,3 +25,11 @@ Cascarón para que el equipo de la capacitación construya el punto de venta. La
 - La relación de ejemplo que el equipo todavía agrega es `productos.categoria_id` → `categorias.id`. Categorías, unidades, recetas y combos no traen llave foránea.
 - La llave de servicio de Supabase no se escribe en el cliente ni se commitea. Solo `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
 
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

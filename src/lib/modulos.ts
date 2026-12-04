@@ -20,20 +20,20 @@ export const modulos: Modulo[] = [
     listo: true,
   },
   {
-    nombre: "Domicilio",
+    nombre: "Pedidos (tablero)",
     resumen:
-      "Tablero en tiempo real: aceptar, preparar, enviar y entregar pedidos a domicilio.",
+      "Cocina en vivo: aceptar, preparar, listo en barra (recoger) o envío a reparto.",
     tablas: ["pedidos_domicilio", "pedido_domicilio_eventos", "config_domicilio"],
-    ruta: "/domicilio",
+    ruta: "/pedidos",
     listo: true,
     domicilioPersonal: true,
   },
   {
-    nombre: "Pedidos",
+    nombre: "Mostrador",
     resumen:
-      "Productos, combos con descuento o ambos en el mismo ticket; al cobrar, salida de inventario (componentes en combos).",
-    tablas: ["ventas", "venta_lineas", "pagos", "cancelaciones"],
-    ruta: "/pedidos",
+      "Venta touch en local y cola para entregar/cobrar pedidos recoger en tienda.",
+    tablas: ["pedidos_domicilio", "ventas", "pagos"],
+    ruta: "/mostrador",
     listo: true,
     soloMesero: true,
   },

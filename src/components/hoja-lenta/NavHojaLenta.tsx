@@ -17,8 +17,8 @@ import { btnContornoOscuro } from "./classes";
 
 function linkActivo(pathname: string, href: string): boolean {
   if (pathname === href) return true;
+  if (href === "/mostrador") return pathname.startsWith("/mostrador");
   if (href === "/pedidos") return pathname.startsWith("/pedidos");
-  if (href === "/domicilio") return pathname.startsWith("/domicilio");
   if (href === "/catalogos/productos") {
     return pathname === href || pathname.startsWith(`${href}/`);
   }
@@ -76,14 +76,14 @@ export function NavHojaLenta() {
       ? [{ href: "/menu", label: "Menú" }]
       : rol === ROL_MESERO
         ? [
-            { href: "/pedidos", label: "POS" },
-            { href: "/domicilio", label: "Domicilio" },
+            { href: "/mostrador", label: "Mostrador" },
+            { href: "/pedidos", label: "Pedidos" },
           ]
         : rol === ROL_ADMINISTRADOR
           ? [
               { href: "/catalogos/productos", label: "Productos" },
-              { href: "/domicilio", label: "Domicilio" },
-              { href: "/pedidos", label: "POS" },
+              { href: "/pedidos", label: "Pedidos" },
+              { href: "/mostrador", label: "Mostrador" },
               { href: "/combos", label: "Combos" },
               { href: "/recetas", label: "Recetas" },
               { href: "/inventario", label: "Inventario" },

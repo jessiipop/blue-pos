@@ -54,12 +54,25 @@ export function ColumnaVaciaDomicilio({
   }
 
   const mensaje =
-    columna === "pendiente" && pausado ? "Pausado" : "Sin pedidos";
+    columna === "pendiente" && pausado
+      ? "Pausado"
+      : columna === "en_camino"
+        ? "Sin pedidos por entregar"
+        : "Sin pedidos";
+
+  const secundarioPorEntregar =
+    columna === "en_camino" ? (
+      <p className="max-w-[240px] text-[12px] leading-snug text-salvia">
+        Envío: reparto por delivery. Recoger: también en Mostrador para entregar y
+        cobrar.
+      </p>
+    ) : null;
 
   return (
     <div className={base}>
       <IconoTaza />
       <p className="font-serif text-[22px] italic text-salvia">{mensaje}</p>
+      {secundarioPorEntregar}
       {columna === "pendiente" && pausado && onReactivar ? (
         <button
           type="button"

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { Session } from "@supabase/supabase-js";
 import { getSupabaseBrowser } from "@/lib/supabase";
+import { redirigirExternoConSesion } from "@/lib/auth-handoff";
 import { obtenerRolPerfil, ROL_CLIENTE } from "@/lib/roles";
 import { destinoSeguroParaRol } from "@/lib/rutas-por-rol";
 import { destinoSeguro } from "@/lib/rutas-protegidas";
@@ -65,17 +66,21 @@ export function GuardaPlataforma({ children }: GuardaPlataformaProps) {
     }
 
     if (session && enLogin && supabase) {
-      void obtenerRolPerfil(supabase, session.user.id).then((rol) => {
-        router.replace(destinoSeguroParaRol(next, rol ?? ROL_CLIENTE));
+      void obtenerRolPerfil(supabase, session.user.id).then(async (rol) => {
+        const destino = destinoSeguroParaRol(next, rol ?? ROL_CLIENTE);
+        if (destino.startsWith("http://") || destino.startsWith("https://")) {
+          await redirigirExternoConSesion(supabase, destino);
+          return;
+        }
+        router.replace(destino);
+        router.refresh();
       });
     }
   }, [enLogin, next, pathname, router, session, supabase]);
 
-  /** En /login el formulario debe verse aunque getSession siga cargando. */
+  /** En /login dejamos que el handoff corra (LoginForm o el efecto de arriba). */
   const esperando =
-    (!enLogin && session === undefined) ||
-    (!session && !enLogin) ||
-    Boolean(session && enLogin);
+    (!enLogin && session === undefined) || (!session && !enLogin);
 
   return (
     <>

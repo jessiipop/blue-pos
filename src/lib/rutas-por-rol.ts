@@ -3,12 +3,13 @@ import {
   ROL_ADMINISTRADOR,
   ROL_CLIENTE,
   ROL_MESERO,
+  ROL_REPARTIDOR,
   rutaInicioPorRol,
   type RolPerfil,
 } from "@/lib/roles";
 
-const PREFIJOS_CLIENTE = ["/menu"];
-const PREFIJOS_MESERO = ["/pedidos", "/domicilio"];
+const PREFIJOS_CLIENTE = ["/menu", "/login"];
+const PREFIJOS_MESERO = ["/mostrador", "/pedidos", "/domicilio"];
 
 const PREFIJOS_ADMIN = [
   "/",
@@ -16,11 +17,13 @@ const PREFIJOS_ADMIN = [
   "/inventario",
   "/combos",
   "/recetas",
+  "/pedidos",
+  "/mostrador",
   "/domicilio",
 ];
 
-const RUTAS_BLOQUEADAS_ADMIN = ["/pedidos", "/ventas", "/menu"];
-const RUTAS_BLOQUEADAS_MESERO = ["/domicilio/configuracion"];
+const RUTAS_BLOQUEADAS_ADMIN = ["/ventas", "/menu"];
+const RUTAS_BLOQUEADAS_MESERO = ["/pedidos/configuracion"];
 
 function coincidePrefijo(pathname: string, prefijo: string): boolean {
   if (prefijo === "/") {
@@ -36,6 +39,10 @@ export function rutaPermitidaParaRol(rol: RolPerfil, pathname: string): boolean 
 
   if (rol === ROL_CLIENTE) {
     return PREFIJOS_CLIENTE.some((p) => coincidePrefijo(pathname, p));
+  }
+
+  if (rol === ROL_REPARTIDOR) {
+    return pathname === "/login";
   }
 
   if (rol === ROL_MESERO) {

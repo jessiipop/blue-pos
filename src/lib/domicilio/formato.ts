@@ -61,8 +61,24 @@ export function enlaceMaps(pedido: {
 
 export type BadgePago = {
   texto: string;
-  variante: "pagado" | "efectivo" | "tarjeta";
+  variante: "pagado" | "efectivo" | "tarjeta" | "tarjeta_pendiente" | "en_tienda";
 };
+
+export function badgeEntrega(tipo: "envio" | "recoger"): {
+  texto: string;
+  clase: string;
+} {
+  if (tipo === "recoger") {
+    return {
+      texto: "Recoger",
+      clase: "bg-morado-suave text-morado-texto ring-2 ring-inset ring-morado",
+    };
+  }
+  return {
+    texto: "Envío",
+    clase: "bg-naranja-suave text-naranja-texto",
+  };
+}
 
 export type VarianteBadgeTiempo = "nuevo" | "a_tiempo" | "por_vencer" | "tarde";
 
@@ -99,11 +115,20 @@ export function badgePago(pedido: {
   pago_estado: string;
   total: number | null;
 }): BadgePago {
+  if (pedido.metodo_pago === "tarjeta" && pedido.pago_estado === "pagado") {
+    return { texto: "Tarjeta · pagado", variante: "pagado" };
+  }
   if (pedido.pago_estado === "pagado") {
     return { texto: "Pagado", variante: "pagado" };
   }
+  if (pedido.metodo_pago === "en_tienda") {
+    return {
+      texto: `Cobrar en tienda ${formatoMoneda(pedido.total ?? 0)}`,
+      variante: "en_tienda",
+    };
+  }
   if (pedido.metodo_pago === "tarjeta") {
-    return { texto: "Tarjeta", variante: "tarjeta" };
+    return { texto: "Tarjeta · pendiente", variante: "tarjeta_pendiente" };
   }
   return {
     texto: `Cobrar ${formatoMoneda(pedido.total ?? 0)}`,

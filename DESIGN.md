@@ -60,6 +60,11 @@ const sans = Inter({ subsets: ["latin"], weight: ["400", "500", "600", "700"], v
   --color-naranja: #C8410C;       /* botón crear, badge "tarde", borde de retraso */
   --color-naranja-texto: #A8370A; /* texto de cancelar, rechazar, agotado */
   --color-naranja-suave: #FCE3D6; /* badge "cobrar", "por vencer" */
+
+  /* Morado (solo pill «Recoger») */
+  --color-morado: #8B6BB8;
+  --color-morado-suave: #EDE4F5;
+  --color-morado-texto: #5C3D82;
 }
 
 /* Firmas de la marca */
@@ -156,6 +161,8 @@ Base: `inline-flex px-3 py-1 rounded-full text-[12px] font-bold`.
 | Pagado / Nuevo / Activo | `bg-lima text-bosque` |
 | A tiempo | `bg-lima-suave text-[#2D4A12]` |
 | Cobrar / Por vencer (≥ 80 % del tiempo) | `bg-naranja-suave text-naranja-texto` |
+| Tipo entrega «Recoger» (pill) | `bg-morado-suave text-morado-texto ring-2 ring-inset ring-morado` |
+| Tipo entrega «Envío» (pill) | `bg-naranja-suave text-naranja-texto` |
 | Tarde | `bg-naranja text-white` |
 | Tipo Bebida | `bg-lima text-bosque` |
 | Tipo Producto | `bg-crema text-bosque ring-1 ring-inset ring-bosque` |
@@ -205,7 +212,7 @@ Base: `inline-flex px-3 py-1 rounded-full text-[12px] font-bold`.
 
 ### Domicilio
 - Pestañas (Tablero / Terminados hoy) en una píldora bosque con padding de 6px. La activa va `bg-lima text-bosque`.
-- Columnas: Nuevos, En preparación, Listos y En camino, en un grid `repeat(auto-fit, minmax(270px, 1fr))` con gap de 18px.
+- Columnas: Nuevos, En preparación, Listos y Por entregar, en un grid `repeat(auto-fit, minmax(270px, 1fr))` con gap de 18px.
 - Título de columna en estilo etiqueta, con el conteo en serif de 34px (en Nuevos, el conteo va en `text-naranja`).
 - **Tarjeta de pedido compacta** (en este orden, sin repetir datos):
   1. Fila superior: folio corto en `font-serif text-[22px]` (por ejemplo `D-0042`) a la izquierda, y a la derecha **un solo** badge de tiempo (`Nuevo · 3 min`, `17 / 20 min`, `+3 min tarde`). La hora del reloj no va en la tarjeta; está en "Ver más".
@@ -218,6 +225,8 @@ Base: `inline-flex px-3 py-1 rounded-full text-[12px] font-bold`.
   - Padding de 16px, gap de 10px. Una tarjeta nueva sin acciones abiertas no debe pasar de **~300px de alto**.
 - **Pedido nuevo:** tarjeta oscura con `ring-4 ring-lima` y badge `Nuevo · N min` en lima. Botones lima y contorno-oscuro.
 - **Demás estados:** tarjeta clara con botones principal y peligro.
+- Pill de tipo de entrega: «Recoger» en morado (tabla de badges), «Envío» en naranja suave.
+- **Por entregar (cocina):** envíos y **recoger** en `en_camino` (visibles en la columna). Envío: reparto por delivery. Recoger: texto «Entrega en Mostrador» (sin botón Entregado aquí); la acción de entregar/cobrar es en **Mostrador** (`/mostrador`, cola Por recoger).
 - **Retrasado:** tarjeta clara con `border-2 border-naranja` y badge "Tarde".
 - Las acciones que piden datos (tiempo, motivo o repartidor) se abren **dentro de la tarjeta**, debajo de una línea punteada (`border-t border-dashed`). Nada de modales.
 - **Encabezado:** usa la **variante compacta** de la sección 4.
@@ -240,12 +249,40 @@ Base: `inline-flex px-3 py-1 rounded-full text-[12px] font-bold`.
 - **Chips** de filtro con `aria-pressed` (Todas, Con receta, Sin receta); activo `bg-lima text-bosque`, inactivo borde sobre blanco.
 - **Panel lateral** fijo a la derecha al editar (sin modal): overlay `bg-bosque/25`, ancho máx. ~440px; secciones «Detalles» e insumos con cantidad editable en línea; selector de insumo muestra la unidad (`Nombre · g`).
 
+### Tienda en línea (cliente, host `t`)
+
+- Diseño **mobile-first** (referencia **390px**); escritorio amplía tipografía y muestra de nuevo los links del encabezado.
+- Encabezado con rayas: título serif **40px** en móvil → **88px** en `lg`; padding horizontal **16px** en móvil.
+- Navegación principal en **barra fija inferior** (solo &lt; `md`): Menú, Carrito, Pedidos o Entrar; área táctil **48px**; `padding-bottom` con `safe-area-inset-bottom`.
+- En el encabezado, los links duplicados (Menú / carrito / pedidos) se ocultan en móvil; quedan logo + sesión.
+- Menú: grilla **1 columna** en móvil; barra de búsqueda y chips apilados o con scroll horizontal en chips; tarjetas con CTA ancho completo.
+- Con artículos en carrito: **resumen fijo** sobre la barra inferior (total + «Ver carrito»).
+- Carrito / checkout: acción principal **fija** sobre la barra inferior en móvil (total + pagar / confirmar); resumen del checkout **arriba** del formulario en pantallas pequeñas.
+- Mis pedidos: código de entrega en serif **32px**; tarjetas apiladas a ancho completo.
+
+### App repartidor (host `d`)
+
+- Igual **mobile-first** (390px): título operativo **32px** → **56px** en `md`.
+- Barra inferior fija (&lt; `sm`): «Mis entregas»; en detalle, píldora «En ruta».
+- Lista: CTAs **columna** a ancho completo (**48px** alto); primario bosque.
+- Detalle: contacto (llamar, WhatsApp, mapa) en columna en móvil; **Confirmar entregado** fijo sobre la barra inferior con `form` asociado al input de código.
+
+### Mostrador (`/mostrador`)
+
+- Pantalla operativa a **todo el ancho**; encabezado **compacto** (§4).
+- Layout en desktop: **carrito fijo a la izquierda** (`minmax(300px, 360px)`), menú a la derecha; en móvil el carrito arriba del menú.
+- Columna izquierda: **carrito** arriba y **cola Por recoger** abajo (`max-h` con scroll): pedidos `recoger` en `en_camino` (tienda o venta mostrador tras «Listo en barra» en cocina). Vacío: caja punteada «Nadie en barra». Tarjetas mismas reglas que domicilio §Pedidos; acción principal **Entregado** (+ cobro `en_tienda` inline).
+- Carrito: tarjeta `rounded-[28px]`, líneas con botones ± de **44px**, total en serif, cobro **efectivo** (monto y cambio) o **tarjeta terminal** (confirmación sin Stripe en pantalla).
+- Menú touch: chips de **categoría** (scroll horizontal) y chips de **tipo** (Todos, Bebidas, Productos, Combos); grilla de tiles con imagen `aspect-[5/3]`, toque agrega al carrito.
+- Agotado: tile al 50 % opacidad, badge naranja suave «Agotado», deshabilitado.
+- Éxito venta nueva: banner lima efímero (~3 s) con folio `D-…`; el carrito queda vacío listo para el siguiente pedido (sin link al tablero).
+
 ## 7. Checklist antes de terminar
 
 - [ ] No hay colores fuera de los tokens (busca `#` y clases como `green-`, `gray-` o `blue-`).
 - [ ] Todas las pantallas usan el mismo encabezado con rayas y onda, **con la navegación incluida** (logo, links y usuario).
-- [ ] Pantallas editoriales (Productos, Combos, Recetas, Inventario): contenido y encabezado con el mismo `max-w-[1240px]`. Pantallas operativas (Domicilio, POS): encabezado compacto y contenido a todo el ancho.
-- [ ] En Domicilio, a 1440×900 se ven los 4 carriles completos sin hacer scroll en la página.
+- [ ] Pantallas editoriales (Productos, Combos, Recetas, Inventario): contenido y encabezado con el mismo `max-w-[1240px]`. Pantallas operativas (`/pedidos` tablero, `/mostrador`): encabezado compacto y contenido a todo el ancho.
+- [ ] En `/pedidos` (tablero en vivo), a 1440×900 se ven los 4 carriles completos sin hacer scroll en la página.
 - [ ] Los estados vacíos usan la caja punteada; no hay espacios grandes en blanco.
 - [ ] Los títulos y precios están en serif, y el resto en Inter.
 - [ ] Botones, chips, badges e inputs son píldoras.

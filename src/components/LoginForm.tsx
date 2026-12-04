@@ -4,7 +4,25 @@ import { FormEvent, useEffect, useId, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { getSupabaseBrowser } from "@/lib/supabase";
 import { mensajeErrorAuth } from "@/lib/authErrores";
-import { obtenerRolPerfil, ROL_CLIENTE } from "@/lib/roles";
+import {
+  obtenerRolPerfil,
+  ROL_CLIENTE,
+  ROL_MESERO,
+  ROL_ADMINISTRADOR,
+  ROL_REPARTIDOR,
+  type RolPerfil,
+} from "@/lib/roles";
+import {
+  destinoRequiereHandoff,
+  urlHandoffSesion,
+} from "@/lib/auth-handoff";
+import {
+  absolutoEnPlataforma,
+  destinoSeguroParaPlataforma,
+  type Plataforma,
+} from "@/lib/plataforma";
+import { redirigirExterno } from "@/lib/redirigir-externo";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { destinoSeguroParaRol } from "@/lib/rutas-por-rol";
 import { destinoSeguro } from "@/lib/rutas-protegidas";
 import { MENSAJE_FALTAN_VARIABLES } from "@/lib/mensajes";
@@ -84,10 +102,80 @@ function IconEyeOff({ className }: { className?: string }) {
   );
 }
 
-export function LoginForm() {
+type LoginFormProps = {
+  plataforma?: Plataforma;
+};
+
+function plataformaDesdeOrigen(
+  plataforma: Plataforma,
+  origen: string | null,
+): Plataforma {
+  if (origen === "tienda" || origen === "delivery") {
+    return origen;
+  }
+  return plataforma;
+}
+
+function resolverDestinoPostLogin(
+  plataforma: Plataforma,
+  rol: RolPerfil,
+  nextPath: string | null,
+): string {
+  if (rol === ROL_CLIENTE) {
+    const destinoTienda =
+      plataforma === "tienda"
+        ? (destinoSeguroParaPlataforma(nextPath, "tienda") ?? "/")
+        : "/";
+    return absolutoEnPlataforma("tienda", destinoTienda);
+  }
+
+  if (rol === ROL_REPARTIDOR) {
+    const destinoDelivery =
+      plataforma === "delivery"
+        ? (destinoSeguroParaPlataforma(nextPath, "delivery") ?? "/")
+        : "/";
+    return absolutoEnPlataforma("delivery", destinoDelivery);
+  }
+
+  if (rol === ROL_MESERO || rol === ROL_ADMINISTRADOR) {
+    return destinoSeguroParaRol(nextPath, rol);
+  }
+
+  return destinoSeguroParaRol(nextPath, rol);
+}
+
+function esRedirectExterno(destino: string): boolean {
+  return destino.startsWith("http://") || destino.startsWith("https://");
+}
+
+async function irADestino(
+  destino: string,
+  router: ReturnType<typeof useRouter>,
+  supabase: SupabaseClient,
+) {
+  if (esRedirectExterno(destino)) {
+    if (destinoRequiereHandoff(destino)) {
+      const { data } = await supabase.auth.getSession();
+      if (data.session) {
+        window.location.href = urlHandoffSesion(destino, data.session);
+        return;
+      }
+    }
+    if (!redirigirExterno(destino)) {
+      router.refresh();
+    }
+    return;
+  }
+  router.replace(destino);
+  router.refresh();
+}
+
+export function LoginForm({ plataforma = "pos" }: LoginFormProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const next = destinoSeguro(searchParams.get("next"));
+  const origen = searchParams.get("origen");
+  const plataformaEfectiva = plataformaDesdeOrigen(plataforma, origen);
   const rememberId = useId();
 
   const supabase = getSupabaseBrowser();
@@ -113,13 +201,17 @@ export function LoginForm() {
         return;
       }
       const rol = await obtenerRolPerfil(supabase, session.user.id);
-      router.replace(destinoSeguroParaRol(next, rol));
+      await irADestino(
+        resolverDestinoPostLogin(plataformaEfectiva, rol, next),
+        router,
+        supabase,
+      );
     });
 
     return () => {
       activo = false;
     };
-  }, [supabase, router, next]);
+  }, [plataformaEfectiva, supabase, router, next]);
 
   if (!supabase) {
     return (
@@ -191,8 +283,11 @@ export function LoginForm() {
       userId != null
         ? await obtenerRolPerfil(supabase, userId)
         : ROL_CLIENTE;
-    router.replace(destinoSeguroParaRol(next, rol));
-    router.refresh();
+    await irADestino(
+      resolverDestinoPostLogin(plataformaEfectiva, rol, next),
+      router,
+      supabase,
+    );
     setEnviando(false);
   }
 
@@ -338,7 +433,9 @@ export function LoginForm() {
             ) : null}
           </form>
 
-          <p className="mt-6 text-center text-[11px] text-salvia">hoja lenta · Supabase Auth</p>
+          <p className="mt-6 text-center text-[11px] text-salvia">
+            Entrada única · te enviamos a tienda, POS o delivery según tu rol
+          </p>
         </div>
       </div>
     </div>

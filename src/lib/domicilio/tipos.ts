@@ -7,10 +7,13 @@ export type EstadoPedidoDomicilio =
   | "rechazado"
   | "cancelado";
 
+export type TipoEntregaPedido = "envio" | "recoger";
+
 export type PedidoDomicilioFila = {
   id: string;
   venta_id: string;
   cliente_id: string;
+  tipo_entrega: TipoEntregaPedido;
   estado: EstadoPedidoDomicilio;
   nombre_contacto: string | null;
   telefono: string | null;
@@ -28,6 +31,7 @@ export type PedidoDomicilioFila = {
   total: number | null;
   tiempo_estimado_min: number | null;
   repartidor: string | null;
+  codigo_entrega: string | null;
   motivo_rechazo: string | null;
   created_at: string;
   aceptado_at: string | null;
@@ -57,8 +61,11 @@ export type LineaDetalle = {
 
 export type ConfigDomicilio = {
   recibiendo_pedidos: boolean;
+  horario_tienda_texto: string;
   costo_envio: number | null;
   pedido_minimo: number | null;
   tiempo_base_min: number;
   codigos_postales: string[];
 };
+
+export const HORARIO_TIENDA_PREDETERMINADO = "de 9:00 a 21:00, todos los días";

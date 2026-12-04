@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  badgeEntrega,
   badgePago,
   badgeTiempoPedido,
   enlaceMaps,
@@ -20,9 +21,11 @@ import {
   btnPrincipal,
   chipBosqueOff,
   chipBosqueOn,
+  inputHoja,
 } from "@/components/hoja-lenta/classes";
+import { reembolsarPedidoTarjeta } from "@/lib/domicilio/reembolso-api";
 import { getSupabaseBrowser } from "@/lib/supabase";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 
 const MOTIVOS = ["Sin existencias", "Fuera de zona", "Cerrado", "Otro"] as const;
 const TIEMPOS_MIN = [20, 30, 45, 60] as const;
@@ -35,15 +38,24 @@ type ModoAccion =
   | "entregar"
   | "cancelar";
 
+type VariantTarjetaPedido = "tablero" | "mostrador_entrega";
+
 type Props = {
   pedido: PedidoDomicilioFila;
   tiempoBaseMin: number;
   soloLectura?: boolean;
+  variant?: VariantTarjetaPedido;
   onActualizado?: () => void;
 };
 
 function claseBadge(variante: ReturnType<typeof badgePago>["variante"]): string {
   if (variante === "pagado") return `${badgeBase} bg-lima text-bosque`;
+  if (variante === "tarjeta_pendiente") {
+    return `${badgeBase} bg-naranja-suave text-naranja-texto`;
+  }
+  if (variante === "en_tienda") {
+    return `${badgeBase} bg-lima-suave text-lima-oscuro ring-2 ring-inset ring-lima`;
+  }
   if (variante === "tarjeta") return `${badgeBase} bg-crema text-salvia ring-1 ring-inset ring-borde`;
   return `${badgeBase} bg-naranja-suave text-naranja-texto`;
 }
@@ -68,6 +80,7 @@ export function TarjetaPedidoDomicilio({
   pedido,
   tiempoBaseMin,
   soloLectura = false,
+  variant = "tablero",
   onActualizado,
 }: Props) {
   const supabase = getSupabaseBrowser()!;
@@ -88,6 +101,10 @@ export function TarjetaPedidoDomicilio({
   const [motivoSeleccionado, setMotivoSeleccionado] = useState<string | null>(null);
   const [motivoOtro, setMotivoOtro] = useState("");
   const [repartidor, setRepartidor] = useState("");
+  const [metodoCobroEntrega, setMetodoCobroEntrega] = useState<
+    "efectivo" | "tarjeta" | null
+  >(null);
+  const [montoRecibidoEntrega, setMontoRecibidoEntrega] = useState("");
 
   const desde =
     pedido.estado === "pendiente"
@@ -98,14 +115,29 @@ export function TarjetaPedidoDomicilio({
   void tick;
   const pagoBadge = badgePago(pedido);
 
-  const cambio =
+  const totalPedido = pedido.total ?? 0;
+  const cambioRegistrado =
     pedido.metodo_pago === "efectivo" &&
     pedido.paga_con != null &&
-    pedido.total != null &&
-    pedido.paga_con >= pedido.total
-      ? pedido.paga_con - pedido.total
+    pedido.paga_con >= totalPedido
+      ? pedido.paga_con - totalPedido
       : null;
+  const montoEntregaNum = useMemo(() => {
+    const n = Number.parseFloat(montoRecibidoEntrega.replace(",", "."));
+    return Number.isFinite(n) ? n : NaN;
+  }, [montoRecibidoEntrega]);
+  const cambioEntrega =
+    Number.isFinite(montoEntregaNum) && montoEntregaNum >= totalPedido
+      ? montoEntregaNum - totalPedido
+      : null;
+  const cobroEfectivoEnEntrega =
+    pedido.metodo_pago === "efectivo" ||
+    (pedido.metodo_pago === "en_tienda" && metodoCobroEntrega === "efectivo");
+  const montoEfectivoEntregaOk =
+    !cobroEfectivoEnEntrega ||
+    (Number.isFinite(montoEntregaNum) && montoEntregaNum >= totalPedido);
 
+  const esMostradorEntrega = variant === "mostrador_entrega";
   const accionesActivas = !soloLectura && modo === null;
 
   useEffect(() => {
@@ -172,6 +204,12 @@ export function TarjetaPedidoDomicilio({
     setMotivoOtro("");
     if (m === "aceptar") setTiempoEstimado(tiempoBaseMin);
     if (m === "enviar") setRepartidor(pedido.repartidor ?? "");
+    if (m === "entregar") {
+      setMetodoCobroEntrega(pedido.metodo_pago === "efectivo" ? "efectivo" : null);
+      setMontoRecibidoEntrega(
+        pedido.paga_con != null ? String(pedido.paga_con) : "",
+      );
+    }
     setModo(m);
   }
 
@@ -190,6 +228,20 @@ export function TarjetaPedidoDomicilio({
     await cargarDetalle();
   }
 
+  async function reembolsarSiTarjetaPagada(): Promise<boolean> {
+    if (pedido.metodo_pago !== "tarjeta" || pedido.pago_estado !== "pagado") {
+      return true;
+    }
+    setProcesando(true);
+    const reembolsoError = await reembolsarPedidoTarjeta(pedido.id);
+    setProcesando(false);
+    if (reembolsoError) {
+      setErrorLocal(reembolsoError);
+      return false;
+    }
+    return true;
+  }
+
   const tel = enlaceTel(pedido.telefono);
   const wa = enlaceWhatsApp(pedido.telefono, `Hola, sobre el pedido ${folioRaw}`);
   const maps = enlaceMaps(pedido);
@@ -198,12 +250,20 @@ export function TarjetaPedidoDomicilio({
     motivoSeleccionado === "Otro" ? motivoOtro.trim() : motivoSeleccionado?.trim() ?? "";
 
   const esNuevo = pedido.estado === "pendiente";
+  const esRecoger = pedido.tipo_entrega === "recoger";
   const tarde = !esNuevo && estimado > 0 && minutos >= estimado;
-  const shell = esNuevo
-    ? `${cardCompact} bg-bosque text-crema ring-4 ring-lima`
-    : tarde
-      ? `${cardCompact} border-2 border-naranja bg-white text-tinta`
-      : `${cardCompact} border border-borde bg-white text-tinta`;
+  const entregaBadge = badgeEntrega(pedido.tipo_entrega);
+  const shell = esRecoger
+    ? esNuevo
+      ? `${cardCompact} bg-bosque-3 text-crema ring-4 ring-lima-suave`
+      : tarde
+        ? `${cardCompact} border-2 border-naranja bg-lima-suave text-tinta`
+        : `${cardCompact} border-2 border-lima-oscuro bg-lima-suave text-tinta`
+    : esNuevo
+      ? `${cardCompact} bg-bosque text-crema ring-4 ring-lima`
+      : tarde
+        ? `${cardCompact} border-2 border-naranja bg-white text-tinta`
+        : `${cardCompact} border border-borde bg-white text-tinta`;
   const secundario = esNuevo ? "text-salvia-oscuro" : "text-salvia";
   const secundarioXs = `text-[13px] ${secundario}`;
 
@@ -214,11 +274,38 @@ export function TarjetaPedidoDomicilio({
   });
   const visibles = lineas.slice(0, 4);
   const restantes = lineas.length - visibles.length;
-  const ubicacion =
-    [pedido.colonia, pedido.nombre_contacto].filter(Boolean).join(" · ") || "Sin colonia";
+  const ubicacionEnvio =
+    [pedido.colonia, pedido.nombre_contacto].filter(Boolean).join(" · ") ||
+    "Sin colonia";
+  const ubicacion = esRecoger
+    ? `Recoger · ${pedido.nombre_contacto ?? "Cliente"}`
+    : ubicacionEnvio;
   const verMasClass = esNuevo
     ? "text-[13px] font-semibold text-lima underline underline-offset-2"
     : "text-[13px] font-semibold text-bosque underline underline-offset-2";
+
+  const camposMontoEfectivoEntrega = (
+    <>
+      <label className={`mt-2 flex flex-col gap-1 ${secundarioXs}`}>
+        Monto recibido
+        <input
+          type="text"
+          inputMode="decimal"
+          className={inputHoja}
+          placeholder={formatoMoneda(totalPedido)}
+          value={montoRecibidoEntrega}
+          onChange={(e) => setMontoRecibidoEntrega(e.target.value)}
+          disabled={procesando}
+        />
+      </label>
+      {cambioEntrega != null ? (
+        <p className="text-[14px] text-tinta">
+          Cambio:{" "}
+          <span className="font-semibold">{formatoMoneda(cambioEntrega)}</span>
+        </p>
+      ) : null}
+    </>
+  );
 
   return (
     <article className={`${shell} min-w-0`}>
@@ -229,12 +316,40 @@ export function TarjetaPedidoDomicilio({
         >
           {folio}
         </span>
-        <span className={`shrink-0 ${claseBadgeTiempo(badgeTiempo.variante)}`}>
-          {badgeTiempo.texto}
-        </span>
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          <span className={`${badgeBase} ${entregaBadge.clase}`}>
+            {entregaBadge.texto}
+          </span>
+          <span className={claseBadgeTiempo(badgeTiempo.variante)}>
+            {badgeTiempo.texto}
+          </span>
+        </div>
       </div>
 
       <p className={`truncate text-[13px] ${secundario}`}>{ubicacion}</p>
+
+      {pedido.tipo_entrega === "envio" && pedido.codigo_entrega ? (
+        <div
+          className={`rounded-[14px] px-3 py-2 ${
+            esNuevo ? "bg-bosque-3 text-crema" : "bg-lima-suave text-tinta"
+          }`}
+        >
+          <p
+            className={`text-[11px] font-semibold uppercase tracking-[.12em] ${
+              esNuevo ? "text-salvia-oscuro" : "text-bosque"
+            }`}
+          >
+            Código entrega
+          </p>
+          <p
+            className={`font-serif text-[26px] leading-tight tracking-[.12em] ${
+              esNuevo ? "text-crema" : "text-bosque"
+            }`}
+          >
+            {pedido.codigo_entrega}
+          </p>
+        </div>
+      ) : null}
 
       {cargandoLineas ? (
         <p className={secundarioXs}>Cargando productos…</p>
@@ -320,9 +435,10 @@ export function TarjetaPedidoDomicilio({
             <p>Subtotal: {formatoMoneda(pedido.subtotal ?? 0)}</p>
             <p>Envío: {formatoMoneda(pedido.costo_envio ?? 0)}</p>
             <p className="mt-1 font-semibold">Total: {formatoMoneda(pedido.total ?? 0)}</p>
-            {cambio != null ? (
+            {cambioRegistrado != null ? (
               <p className={`mt-1 ${secundario}`}>
-                Paga con {formatoMoneda(pedido.paga_con!)} · Cambio {formatoMoneda(cambio)}
+                Paga con {formatoMoneda(pedido.paga_con!)} · Cambio{" "}
+                {formatoMoneda(cambioRegistrado)}
               </p>
             ) : null}
           </div>
@@ -407,10 +523,13 @@ export function TarjetaPedidoDomicilio({
             }
             className={btnConfirmarFormulario(esNuevo)}
             onClick={() =>
-              void llamarRpc("rechazar_pedido", {
-                p_pedido_id: pedido.id,
-                p_motivo: motivoFinal,
-              })
+              void (async () => {
+                if (!(await reembolsarSiTarjetaPagada())) return;
+                await llamarRpc("rechazar_pedido", {
+                  p_pedido_id: pedido.id,
+                  p_motivo: motivoFinal,
+                });
+              })()
             }
           >
             {procesando ? "Guardando…" : "Confirmar rechazo"}
@@ -418,7 +537,7 @@ export function TarjetaPedidoDomicilio({
         </FormularioInline>
       ) : null}
 
-      {modo === "enviar" ? (
+      {modo === "enviar" && !esRecoger ? (
         <FormularioInline titulo="Repartidor" esOscura={esNuevo} onCerrar={cerrarModo}>
           <input
             value={repartidor}
@@ -442,40 +561,67 @@ export function TarjetaPedidoDomicilio({
         </FormularioInline>
       ) : null}
 
-      {modo === "entregar" ? (
-        <FormularioInline titulo="Confirmar entrega" esOscura={esNuevo} onCerrar={cerrarModo}>
-          {pedido.metodo_pago === "efectivo" ? (
-            <p className={secundarioXs}>
-              Cambio a llevar:{" "}
-              <span className={`font-semibold ${esNuevo ? "text-crema" : "text-tinta"}`}>
-                {cambio != null ? formatoMoneda(cambio) : formatoMoneda(0)}
-              </span>
-              {pedido.paga_con != null ? (
-                <span className="block">
-                  Cliente paga con {formatoMoneda(pedido.paga_con)} · Total{" "}
-                  {formatoMoneda(pedido.total ?? 0)}
-                </span>
-              ) : null}
-            </p>
+      {modo === "entregar" && esRecoger ? (
+        <FormularioInline
+          titulo="Confirmar entrega en tienda"
+          esOscura={esNuevo}
+          onCerrar={cerrarModo}
+        >
+          {pedido.metodo_pago === "en_tienda" ? (
+            <>
+              <p className={secundarioXs}>¿Cómo pagó en mostrador?</p>
+              <div className="flex flex-wrap gap-2">
+                <Chip
+                  activo={metodoCobroEntrega === "efectivo"}
+                  onClick={() => setMetodoCobroEntrega("efectivo")}
+                >
+                  Efectivo
+                </Chip>
+                <Chip
+                  activo={metodoCobroEntrega === "tarjeta"}
+                  onClick={() => setMetodoCobroEntrega("tarjeta")}
+                >
+                  Tarjeta
+                </Chip>
+              </div>
+              {metodoCobroEntrega === "efectivo" ? camposMontoEfectivoEntrega : null}
+            </>
+          ) : pedido.metodo_pago === "efectivo" ? (
+            <>
+              <p className={secundarioXs}>
+                {pedido.pago_estado === "pagado"
+                  ? "Ya está cobrado; confirma el efectivo que entregas al cliente."
+                  : "Indica cuánto te dio el cliente."}
+              </p>
+              {camposMontoEfectivoEntrega}
+            </>
           ) : (
-            <p className={secundarioXs}>Pago con tarjeta: se marca como entregado.</p>
+            <p className={secundarioXs}>
+              Pago con tarjeta ya cobrado en línea. Solo confirma la entrega.
+            </p>
           )}
           <button
             type="button"
-            disabled={procesando}
-            className={btnConfirmarFormulario(esNuevo)}
+            disabled={
+              procesando ||
+              (pedido.metodo_pago === "en_tienda" && metodoCobroEntrega == null) ||
+              !montoEfectivoEntregaOk
+            }
+            className={btnConfirmarFormulario(esNuevo && !esRecoger)}
             onClick={() => {
-              const monto =
-                pedido.metodo_pago === "efectivo"
-                  ? (pedido.paga_con ?? pedido.total ?? null)
-                  : null;
-              void llamarRpc("entregar_pedido", {
-                p_pedido_id: pedido.id,
-                p_monto_recibido: monto,
-              });
+              const args: Record<string, unknown> = { p_pedido_id: pedido.id };
+              if (pedido.metodo_pago === "en_tienda") {
+                args.p_metodo_cobro = metodoCobroEntrega;
+                if (metodoCobroEntrega === "efectivo") {
+                  args.p_monto_recibido = montoEntregaNum;
+                }
+              } else if (pedido.metodo_pago === "efectivo") {
+                args.p_monto_recibido = montoEntregaNum;
+              }
+              void llamarRpc("entregar_pedido", args);
             }}
           >
-            {procesando ? "Guardando…" : "Confirmar entrega"}
+            {procesando ? "Guardando…" : "Confirmar entregado"}
           </button>
         </FormularioInline>
       ) : null}
@@ -493,10 +639,13 @@ export function TarjetaPedidoDomicilio({
             disabled={procesando || !motivoFinal}
             className="mt-3 w-full rounded-full bg-naranja px-5 py-2.5 text-[15px] font-bold text-white disabled:opacity-60"
             onClick={() =>
-              void llamarRpc("cancelar_pedido", {
-                p_pedido_id: pedido.id,
-                p_motivo: motivoFinal,
-              })
+              void (async () => {
+                if (!(await reembolsarSiTarjetaPagada())) return;
+                await llamarRpc("cancelar_pedido", {
+                  p_pedido_id: pedido.id,
+                  p_motivo: motivoFinal,
+                });
+              })()
             }
           >
             {procesando ? "Guardando…" : "Confirmar cancelación"}
@@ -504,9 +653,19 @@ export function TarjetaPedidoDomicilio({
         </FormularioInline>
       ) : null}
 
-      {accionesActivas ? (
+      {accionesActivas && esMostradorEntrega ? (
+        <AccionesMostradorEntrega
+          estado={pedido.estado}
+          procesando={procesando}
+          verMasClass={verMasClass}
+          expandido={expandido}
+          onToggleVerMas={() => setExpandido((v) => !v)}
+          onEntregar={() => abrirModo("entregar")}
+        />
+      ) : accionesActivas ? (
         <AccionesEstado
           estado={pedido.estado}
+          tipoEntrega={pedido.tipo_entrega}
           esOscura={esNuevo}
           procesando={procesando}
           verMasClass={verMasClass}
@@ -517,6 +676,12 @@ export function TarjetaPedidoDomicilio({
           onListo={() => void llamarRpc("marcar_listo", { p_pedido_id: pedido.id })}
           onCancelar={() => abrirModo("cancelar")}
           onEnviar={() => abrirModo("enviar")}
+          onListoEnBarra={() =>
+            void llamarRpc("enviar_pedido", {
+              p_pedido_id: pedido.id,
+              p_repartidor: "Mostrador",
+            })
+          }
           onEntregar={() => abrirModo("entregar")}
         />
       ) : soloLectura ? (
@@ -613,8 +778,54 @@ function FormularioInline({
   );
 }
 
+function AccionesMostradorEntrega({
+  estado,
+  procesando,
+  verMasClass,
+  expandido,
+  onToggleVerMas,
+  onEntregar,
+}: {
+  estado: PedidoDomicilioFila["estado"];
+  procesando: boolean;
+  verMasClass: string;
+  expandido: boolean;
+  onToggleVerMas: () => void;
+  onEntregar: () => void;
+}) {
+  const verMas = (
+    <button type="button" className={`${verMasClass} shrink-0`} onClick={onToggleVerMas}>
+      {expandido ? "Ver menos" : "Ver más"}
+    </button>
+  );
+
+  if (estado !== "en_camino") {
+    return (
+      <div className="flex flex-col gap-2">
+        <div className="flex justify-start">{verMas}</div>
+        <p className="text-[13px] text-salvia">Este pedido ya no está en barra.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex w-full min-w-0 flex-col gap-2">
+      <div className="flex justify-start">{verMas}</div>
+      <button
+        type="button"
+        disabled={procesando}
+        className="flex min-h-[44px] w-full items-center justify-center rounded-full bg-bosque px-3 text-[14px] font-semibold text-crema disabled:opacity-60"
+        onClick={onEntregar}
+      >
+        {procesando ? "Guardando…" : "Entregado"}
+      </button>
+    </div>
+  );
+}
+
 function AccionesEstado({
   estado,
+  tipoEntrega = "envio",
   esOscura = false,
   procesando,
   verMasClass,
@@ -625,9 +836,11 @@ function AccionesEstado({
   onListo,
   onCancelar,
   onEnviar,
+  onListoEnBarra,
   onEntregar,
 }: {
   estado: PedidoDomicilioFila["estado"];
+  tipoEntrega?: PedidoDomicilioFila["tipo_entrega"];
   esOscura?: boolean;
   procesando: boolean;
   verMasClass: string;
@@ -638,6 +851,7 @@ function AccionesEstado({
   onListo: () => void;
   onCancelar: () => void;
   onEnviar: () => void;
+  onListoEnBarra: () => void;
   onEntregar: () => void;
 }) {
   const guardando = procesando;
@@ -692,19 +906,28 @@ function AccionesEstado({
     case "en_preparacion":
       return fila("Marcar listo", onListo, "Cancelar", onCancelar);
     case "listo":
+      if (tipoEntrega === "recoger") {
+        return fila("Listo en barra", onListoEnBarra, "Cancelar", onCancelar);
+      }
       return fila("Enviar", onEnviar, "Cancelar", onCancelar);
     case "en_camino":
+      if (tipoEntrega === "envio") {
+        return (
+          <div className="flex w-full min-w-0 flex-col gap-2">
+            <div className="flex justify-start">{verMas}</div>
+            <p className="text-[13px] text-salvia">
+              En reparto. La entrega la confirma el módulo de delivery.
+            </p>
+          </div>
+        );
+      }
       return (
         <div className="flex w-full min-w-0 flex-col gap-2">
           <div className="flex justify-start">{verMas}</div>
-          <button
-            type="button"
-            disabled={guardando}
-            className="flex min-h-[44px] w-full items-center justify-center rounded-full bg-bosque px-4 text-[14px] font-semibold text-crema disabled:opacity-60"
-            onClick={onEntregar}
-          >
-            {guardando ? "Guardando…" : "Entregar"}
-          </button>
+          <p className="text-[13px] text-salvia">
+            Listo en barra. Entrega y cobro en{" "}
+            <span className="font-semibold text-tinta">Mostrador</span>.
+          </p>
         </div>
       );
     default:

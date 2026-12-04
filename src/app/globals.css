@@ -21,6 +21,10 @@
   --color-naranja: #c8410c;
   --color-naranja-texto: #a8370a;
   --color-naranja-suave: #fce3d6;
+  /* Morado (solo pill «Recoger» en domicilio / tienda) */
+  --color-morado: #8b6bb8;
+  --color-morado-suave: #ede4f5;
+  --color-morado-texto: #5c3d82;
   --color-existencia-ok: #5e8f2a;
   --color-insumo-punto: #b9b59c;
   --color-lima-oscuro: #2d4a12;

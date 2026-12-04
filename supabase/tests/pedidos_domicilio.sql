@@ -190,4 +190,144 @@ join public.pedidos_domicilio pd on pd.id = pe.pedido_id
 where pd.estado = 'rechazado'
 order by pe.created_at;
 
+-- ---------------------------------------------------------------------------
+-- Recoger en tienda: sin envío, listo → por entregar → entregar
+-- ---------------------------------------------------------------------------
+do $$
+declare
+  v_pedido uuid;
+  v_agua_antes numeric;
+begin
+  select cantidad into v_agua_antes
+  from public.existencias
+  where producto_id = 'd4000001-0001-4001-8001-000000000001';
+
+  v_pedido := public.crear_pedido_cliente(
+    jsonb_build_array(
+      jsonb_build_object(
+        'producto_id', 'd4000001-0001-4001-8001-000000000001',
+        'cantidad', 1
+      )
+    ),
+    jsonb_build_object(
+      'nombre_contacto', 'Recoger Prueba',
+      'telefono', '5550001111'
+    ),
+    'en_tienda',
+    'recoger',
+    null
+  );
+
+  if not exists (
+    select 1 from public.pedidos_domicilio
+    where id = v_pedido
+      and tipo_entrega = 'recoger'
+      and costo_envio = 0
+  ) then
+    raise exception 'Pedido recoger: tipo_entrega o costo_envio incorrecto.';
+  end if;
+
+  perform public.aceptar_pedido(v_pedido, 25);
+  perform public.marcar_listo(v_pedido);
+
+  perform public.enviar_pedido(v_pedido, '');
+
+  if not exists (
+    select 1 from public.pedidos_domicilio
+    where id = v_pedido and estado = 'en_camino'
+  ) then
+    raise exception 'El pedido recoger debe estar en por entregar.';
+  end if;
+
+  perform public.entregar_pedido(v_pedido, 500, 'efectivo');
+
+  if not exists (
+    select 1 from public.pedidos_domicilio where id = v_pedido and estado = 'entregado'
+  ) then
+    raise exception 'El pedido recoger no quedó entregado.';
+  end if;
+
+  raise notice 'Pedido recoger OK: %', v_pedido;
+end;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- Mostrador: cobro al crear → cocina → entregar sin segundo cobro
+-- ---------------------------------------------------------------------------
+do $$
+declare
+  v_staff uuid;
+  v_pedido uuid;
+  v_total numeric;
+begin
+  select u.id into v_staff
+  from auth.users u
+  join public.perfiles p on p.id = u.id
+  where p.rol in ('mesero', 'administrador')
+  order by u.created_at
+  limit 1;
+
+  if v_staff is null then
+    raise notice 'Sin mesero/admin: omitiendo prueba mostrador.';
+    return;
+  end if;
+
+  perform set_config(
+    'request.jwt.claims',
+    json_build_object('sub', v_staff)::text,
+    true
+  );
+
+  v_pedido := public.crear_pedido_mostrador(
+    jsonb_build_array(
+      jsonb_build_object(
+        'producto_id', 'd4000001-0001-4001-8001-000000000001',
+        'cantidad', 1
+      )
+    ),
+    jsonb_build_object('nombre_contacto', 'Cliente mostrador'),
+    'efectivo',
+    500,
+    null
+  );
+
+  select total into v_total from public.pedidos_domicilio where id = v_pedido;
+
+  if not exists (
+    select 1 from public.pedidos_domicilio
+    where id = v_pedido and estado = 'pendiente' and pago_estado = 'pagado'
+  ) then
+    raise exception 'Mostrador: pedido debe estar pendiente y pagado.';
+  end if;
+
+  perform public.aceptar_pedido(v_pedido, 15);
+  perform public.marcar_listo(v_pedido);
+  perform public.enviar_pedido(v_pedido, '');
+
+  perform public.entregar_pedido(v_pedido, null, null);
+
+  if not exists (
+    select 1 from public.pedidos_domicilio where id = v_pedido and estado = 'entregado'
+  ) then
+    raise exception 'Mostrador: no quedó entregado.';
+  end if;
+
+  raise notice 'Pedido mostrador OK: %', v_pedido;
+end;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- Delivery: código al enviar envío tarjeta pagada; confirmar con delivery_confirmar_entrega
+-- ---------------------------------------------------------------------------
+-- Tras enviar_pedido en un envío con tarjeta pagada, codigo_entrega no es null.
+-- delivery_confirmar_entrega(pedido_id, codigo) → estado entregado (rol repartidor o personal).
+
+-- ---------------------------------------------------------------------------
+-- Tarjeta: aceptar exige pago (sin Stripe en SQL; probar cobro con tarjetas de prueba en la app)
+-- ---------------------------------------------------------------------------
+-- 1. crear_pedido_domicilio(..., 'tarjeta', null) → pago_estado pendiente.
+-- 2. aceptar_pedido debe fallar hasta domicilio_completar_pago_tarjeta o flujo /api/domicilio/stripe/*.
+-- 3. Local: stripe listen --forward-to localhost:3000/api/stripe/webhook
+--    y variables STRIPE_* + SUPABASE_SERVICE_ROLE_KEY en .env.local (ver README).
+
 rollback;

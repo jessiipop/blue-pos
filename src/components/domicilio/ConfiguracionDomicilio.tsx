@@ -17,7 +17,9 @@ export function ConfiguracionDomicilio() {
   const cargar = useCallback(async () => {
     const { data, error: fetchError } = await supabase
       .from("config_domicilio")
-      .select("recibiendo_pedidos, costo_envio, pedido_minimo, tiempo_base_min, codigos_postales")
+      .select(
+        "recibiendo_pedidos, horario_tienda_texto, costo_envio, pedido_minimo, tiempo_base_min, codigos_postales",
+      )
       .eq("id", 1)
       .maybeSingle();
 
@@ -29,6 +31,9 @@ export function ConfiguracionDomicilio() {
 
     const cfg: ConfigDomicilio = {
       recibiendo_pedidos: data.recibiendo_pedidos,
+      horario_tienda_texto:
+        (data.horario_tienda_texto as string | null)?.trim() ||
+        "de 9:00 a 21:00, todos los días",
       costo_envio: data.costo_envio == null ? null : Number(data.costo_envio),
       pedido_minimo: data.pedido_minimo == null ? null : Number(data.pedido_minimo),
       tiempo_base_min: data.tiempo_base_min,
@@ -62,6 +67,7 @@ export function ConfiguracionDomicilio() {
         costo_envio: form.costo_envio,
         pedido_minimo: form.pedido_minimo,
         tiempo_base_min: form.tiempo_base_min,
+        horario_tienda_texto: form.horario_tienda_texto.trim(),
         codigos_postales: codigos,
       })
       .eq("id", 1);
@@ -94,7 +100,7 @@ export function ConfiguracionDomicilio() {
   return (
     <div className="mx-auto flex max-w-lg flex-col gap-4">
       <header>
-        <Link href="/domicilio" className="text-sm font-medium text-[var(--cine-cta)]">
+        <Link href="/pedidos" className="text-sm font-medium text-[var(--cine-cta)]">
           ← Volver al tablero
         </Link>
         <h1 className="mt-2 text-2xl font-semibold">Configuración de domicilio</h1>
@@ -112,6 +118,23 @@ export function ConfiguracionDomicilio() {
       ) : null}
 
       <form onSubmit={(e) => void guardar(e)} className="cine-panel flex flex-col gap-4 px-5 py-5">
+        <label className="flex flex-col gap-1 text-sm">
+          <span className="font-medium">Horario de la tienda (texto para clientes)</span>
+          <input
+            type="text"
+            className="rounded-lg border border-line bg-background px-3 py-2"
+            value={form.horario_tienda_texto}
+            onChange={(e) =>
+              setForm({ ...form, horario_tienda_texto: e.target.value })
+            }
+            placeholder="de 9:00 a 21:00, todos los días"
+          />
+          <span className="text-xs text-muted">
+            Se muestra en la tienda cuando «Pedidos en línea» está apagado en el
+            tablero.
+          </span>
+        </label>
+
         <label className="flex flex-col gap-1 text-sm">
           <span className="font-medium">Costo de envío (MXN)</span>
           <input

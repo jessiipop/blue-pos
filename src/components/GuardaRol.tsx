@@ -1,7 +1,8 @@
 "use client";
 
 import { PerfilRolProvider, usePerfilRol } from "@/context/PerfilRolContext";
-import { rutaInicioPorRol } from "@/lib/roles";
+import { urlBaseDelivery, urlBaseTienda } from "@/lib/plataforma";
+import { ROL_CLIENTE, ROL_REPARTIDOR, rutaInicioPorRol } from "@/lib/roles";
 import {
   debeRedirigirDesdeInicio,
   rutaPermitidaParaRol,
@@ -18,6 +19,16 @@ function GuardaRolContenido({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (cargando || !rol || pathname === "/login") {
+      return;
+    }
+
+    if (rol === ROL_CLIENTE && pathname !== "/login") {
+      window.location.href = urlBaseTienda();
+      return;
+    }
+
+    if (rol === ROL_REPARTIDOR && pathname !== "/login") {
+      window.location.href = urlBaseDelivery();
       return;
     }
 

@@ -4,7 +4,13 @@ import { ColumnaVaciaDomicilio } from "@/components/domicilio/ColumnaVaciaDomici
 import { TarjetaPedidoDomicilio } from "@/components/domicilio/TarjetaPedidoDomicilio";
 import { PageShell } from "@/components/hoja-lenta/PageShell";
 import { usePerfilRol } from "@/context/PerfilRolContext";
+import { pedidoVaEnColumna } from "@/lib/domicilio/columnaTablero";
+import {
+  cargarPedidosActivosTablero,
+  cargarPedidosTerminadosTablero,
+} from "@/lib/domicilio/cargarPedidosTablero";
 import { crearPedidoPruebaDomicilio } from "@/lib/domicilio/crearPedidoPrueba";
+import { folioDomicilioVisible } from "@/lib/domicilio/formato";
 import type { ConfigDomicilio, EstadoPedidoDomicilio, PedidoDomicilioFila } from "@/lib/domicilio/tipos";
 import { ROL_ADMINISTRADOR, ROL_MESERO } from "@/lib/roles";
 import { getSupabaseBrowser } from "@/lib/supabase";
@@ -56,7 +62,7 @@ const COLUMNAS: { id: EstadoPedidoDomicilio; titulo: string }[] = [
   { id: "pendiente", titulo: "Nuevos" },
   { id: "en_preparacion", titulo: "En preparación" },
   { id: "listo", titulo: "Listos" },
-  { id: "en_camino", titulo: "En camino" },
+  { id: "en_camino", titulo: "Por entregar" },
 ];
 
 const TITULO_BASE = "hoja lenta · Domicilio";
@@ -97,11 +103,14 @@ export function TableroDomicilio({ session }: { session: Session }) {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [mensaje, setMensaje] = useState<string | null>(null);
+  const [avisoTablero, setAvisoTablero] = useState<string | null>(null);
   const [cambiandoRecibir, setCambiandoRecibir] = useState(false);
   const [creandoPrueba, setCreandoPrueba] = useState(false);
+  const [ultimoPedidoTarjetaId, setUltimoPedidoTarjetaId] = useState<string | null>(
+    null,
+  );
 
   const pendientesPrevios = useRef<number | null>(null);
-  const alternarPagoPrueba = useRef(false);
   const puedeCrearPrueba = rol === ROL_MESERO || rol === ROL_ADMINISTRADOR;
 
   const nuevosCount = pedidos.filter((p) => p.estado === "pendiente").length;
@@ -112,7 +121,9 @@ export function TableroDomicilio({ session }: { session: Session }) {
   const cargarConfig = useCallback(async () => {
     const { data, error: cfgError } = await supabase
       .from("config_domicilio")
-      .select("recibiendo_pedidos, costo_envio, pedido_minimo, tiempo_base_min, codigos_postales")
+      .select(
+        "recibiendo_pedidos, horario_tienda_texto, costo_envio, pedido_minimo, tiempo_base_min, codigos_postales",
+      )
       .eq("id", 1)
       .maybeSingle();
 
@@ -123,6 +134,9 @@ export function TableroDomicilio({ session }: { session: Session }) {
     if (data) {
       setConfig({
         recibiendo_pedidos: data.recibiendo_pedidos,
+        horario_tienda_texto:
+          (data.horario_tienda_texto as string | null)?.trim() ||
+          "de 9:00 a 21:00, todos los días",
         costo_envio: data.costo_envio == null ? null : Number(data.costo_envio),
         pedido_minimo: data.pedido_minimo == null ? null : Number(data.pedido_minimo),
         tiempo_base_min: data.tiempo_base_min,
@@ -132,30 +146,14 @@ export function TableroDomicilio({ session }: { session: Session }) {
   }, [supabase]);
 
   const cargarPedidos = useCallback(async () => {
-    const { data, error: fetchError } = await supabase
-      .from("pedidos_domicilio")
-      .select(
-        `
-        *,
-        ventas:venta_id ( folio, estado )
-      `,
-      )
-      .in("estado", ["pendiente", "en_preparacion", "listo", "en_camino"])
-      .order("created_at", { ascending: true });
-
-    if (fetchError) {
-      setError(fetchError.message);
+    const resultado = await cargarPedidosActivosTablero(supabase);
+    setAvisoTablero(resultado.aviso);
+    if (resultado.error) {
+      setError(resultado.error);
       return;
     }
 
-    const filas = (data ?? []).map((fila) => ({
-      ...fila,
-      paga_con: fila.paga_con == null ? null : Number(fila.paga_con),
-      subtotal: fila.subtotal == null ? null : Number(fila.subtotal),
-      costo_envio: fila.costo_envio == null ? null : Number(fila.costo_envio),
-      total: fila.total == null ? null : Number(fila.total),
-      ventas: Array.isArray(fila.ventas) ? fila.ventas[0] : fila.ventas,
-    })) as PedidoDomicilioFila[];
+    const filas = resultado.data;
 
     const pendientes = filas.filter((p) => p.estado === "pendiente").length;
     if (pendientesPrevios.current != null && pendientes > pendientesPrevios.current) {
@@ -166,33 +164,15 @@ export function TableroDomicilio({ session }: { session: Session }) {
   }, [supabase]);
 
   const cargarTerminados = useCallback(async () => {
-    const { data, error: fetchError } = await supabase
-      .from("pedidos_domicilio")
-      .select(
-        `
-        *,
-        ventas:venta_id ( folio, estado )
-      `,
-      )
-      .in("estado", ["entregado", "rechazado", "cancelado"])
-      .gte("created_at", inicioDelDiaIso())
-      .order("created_at", { ascending: false });
-
-    if (fetchError) {
-      setError(fetchError.message);
+    const resultado = await cargarPedidosTerminadosTablero(
+      supabase,
+      inicioDelDiaIso(),
+    );
+    if (resultado.error) {
+      setError(resultado.error);
       return;
     }
-
-    setTerminados(
-      (data ?? []).map((fila) => ({
-        ...fila,
-        paga_con: fila.paga_con == null ? null : Number(fila.paga_con),
-        subtotal: fila.subtotal == null ? null : Number(fila.subtotal),
-        costo_envio: fila.costo_envio == null ? null : Number(fila.costo_envio),
-        total: fila.total == null ? null : Number(fila.total),
-        ventas: Array.isArray(fila.ventas) ? fila.ventas[0] : fila.ventas,
-      })) as PedidoDomicilioFila[],
-    );
+    setTerminados(resultado.data);
   }, [supabase]);
 
   const recargar = useCallback(async () => {
@@ -249,30 +229,33 @@ export function TableroDomicilio({ session }: { session: Session }) {
       return;
     }
     setConfig({ ...config, recibiendo_pedidos: siguiente });
-    setMensaje(siguiente ? "Recibiendo pedidos." : "Pausaste nuevos pedidos.");
+    setMensaje(
+      siguiente
+        ? "La tienda en línea ya acepta pedidos."
+        : "Pedidos en línea pausados. Los clientes verán que estamos cerrados por hoy.",
+    );
   }
 
   function pedidosPorColumna(estado: EstadoPedidoDomicilio) {
-    return pedidos.filter((p) => p.estado === estado);
+    return pedidos.filter((p) => pedidoVaEnColumna(p, estado));
   }
 
-  async function crearPedidosPrueba(cantidad = 1) {
+  async function crearPedidoPrueba(recoger: boolean) {
     setError(null);
     setMensaje(null);
     setCreandoPrueba(true);
     try {
-      const ids: string[] = [];
-      for (let i = 0; i < cantidad; i++) {
-        const efectivo = !alternarPagoPrueba.current;
-        alternarPagoPrueba.current = !alternarPagoPrueba.current;
-        const id = await crearPedidoPruebaDomicilio(supabase, config, efectivo);
-        ids.push(id.slice(0, 8));
-      }
-      setMensaje(
-        cantidad === 1
-          ? `Pedido de prueba creado. Id: ${ids[0]}…`
-          : `${cantidad} pedidos de prueba creados.`,
+      const resultado = await crearPedidoPruebaDomicilio(supabase, config, recoger);
+      setUltimoPedidoTarjetaId(
+        resultado.metodoPago === "tarjeta" && process.env.NODE_ENV !== "development"
+          ? resultado.id
+          : null,
       );
+      const etiqueta = recoger ? "recoger" : "a domicilio";
+      const folio = folioDomicilioVisible(resultado.folio, resultado.ventaId);
+      const pago =
+        resultado.metodoPago === "tarjeta" ? " · tarjeta pagada (prueba)" : "";
+      setMensaje(`Pedido de prueba ${etiqueta} creado: ${folio}${pago}`);
       await recargar();
     } catch (e) {
       setError(e instanceof Error ? e.message : "No se pudo crear el pedido de prueba.");
@@ -294,7 +277,7 @@ export function TableroDomicilio({ session }: { session: Session }) {
     <div className="flex flex-wrap items-center gap-4">
       {esAdmin ? (
         <Link
-          href="/domicilio/configuracion"
+          href="/pedidos/configuracion"
           className={`${btnContornoOscuro} min-h-[48px] text-[14px]`}
         >
           Configuración
@@ -307,7 +290,9 @@ export function TableroDomicilio({ session }: { session: Session }) {
         onClick={() => void toggleRecibiendo()}
         className={`${btnContornoOscuro} min-h-[48px] gap-3 pl-[18px] pr-1.5 text-[14px] disabled:opacity-70`}
       >
-        Recibiendo pedidos
+        <span title="Activa o pausa pedidos en línea de la tienda (envío y recoger)">
+          Pedidos en línea
+        </span>
         <span
           aria-hidden
           className={`flex h-[30px] w-[50px] items-center rounded-full p-[3px] ${
@@ -340,9 +325,32 @@ export function TableroDomicilio({ session }: { session: Session }) {
             {error}
           </p>
         ) : null}
+        {avisoTablero ? (
+          <p className="mb-3 shrink-0 text-[14px] text-salvia">{avisoTablero}</p>
+        ) : null}
+        {!cargando && pedidos.length === 0 && tableroVacio && (rol === ROL_MESERO || esAdmin) ? (
+          <p className="mb-3 shrink-0 text-[14px] text-salvia">
+            Si el pedido lo hiciste en la tienda con otra cuenta, inicia sesión aquí
+            como <strong className="font-semibold text-tinta">mesero</strong> o{" "}
+            <strong className="font-semibold text-tinta">administrador</strong> en{" "}
+            <strong className="font-semibold text-tinta">pos.localhost</strong> (no con
+            el rol cliente).
+          </p>
+        ) : null}
         {mensaje ? (
           <p role="status" className={`${bannerOk} mb-3 shrink-0`}>
             {mensaje}
+          </p>
+        ) : null}
+        {esDev && ultimoPedidoTarjetaId ? (
+          <p className="mb-3 shrink-0 text-[14px] text-salvia">
+            Pedido con tarjeta sin pagar:{" "}
+            <Link
+              href={`/pedidos/pagar/${ultimoPedidoTarjetaId}`}
+              className="font-semibold text-bosque underline"
+            >
+              abrir pago de prueba
+            </Link>
           </p>
         ) : null}
 
@@ -376,20 +384,20 @@ export function TableroDomicilio({ session }: { session: Session }) {
               <button
                 type="button"
                 disabled={creandoPrueba || cargando}
-                onClick={() => void crearPedidosPrueba(1)}
+                onClick={() => void crearPedidoPrueba(true)}
                 className={`${btnContorno} min-h-[44px] px-4 text-[14px]`}
-                title="Un pedido vía crear_pedido_domicilio"
+                title="Recoger en tienda, pago en mostrador (en_tienda)"
               >
-                {creandoPrueba ? "Creando…" : "Pedido de prueba"}
+                {creandoPrueba ? "Creando…" : "Pedido de prueba recoger"}
               </button>
               <button
                 type="button"
                 disabled={creandoPrueba || cargando}
-                onClick={() => void crearPedidosPrueba(8)}
+                onClick={() => void crearPedidoPrueba(false)}
                 className={`${btnContorno} min-h-[44px] px-4 text-[14px]`}
-                title="Ocho pedidos para probar el tablero"
+                title="Envío con tarjeta pendiente vía crear_pedido_cliente"
               >
-                ×8 prueba
+                {creandoPrueba ? "Creando…" : "Pedido de prueba a domicilio"}
               </button>
             </div>
           ) : null}

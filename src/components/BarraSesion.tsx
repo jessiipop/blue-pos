@@ -66,9 +66,9 @@ export function BarraSesion() {
   }
 
   const inicio = rutaInicioPorRol(rol);
-  const enPedidos = pathname === "/pedidos";
-  const enDomicilio = pathname.startsWith("/domicilio");
-  const navAncho = enPedidos || enDomicilio;
+  const enPedidos = pathname.startsWith("/pedidos");
+  const enMostrador = pathname.startsWith("/mostrador");
+  const navAncho = enPedidos || enMostrador;
 
   return (
     <header className={`brand-nav ${navAncho ? "brand-nav--compact" : ""}`}>
@@ -101,17 +101,20 @@ export function BarraSesion() {
             </Link>
           ) : rol === ROL_MESERO ? (
             <>
+              <Link href="/mostrador" className="font-medium">
+                Mostrador
+              </Link>
               <Link href="/pedidos" className="font-medium">
                 Pedidos
-              </Link>
-              <Link href="/domicilio" className="font-medium">
-                Domicilio
               </Link>
             </>
           ) : rol === ROL_ADMINISTRADOR ? (
             <>
-              <Link href="/domicilio" className="font-medium">
-                Domicilio
+              <Link href="/pedidos" className="font-medium">
+                Pedidos
+              </Link>
+              <Link href="/mostrador" className="font-medium">
+                Mostrador
               </Link>
               <Link href="/catalogos" className="font-medium">
                 Catálogos
