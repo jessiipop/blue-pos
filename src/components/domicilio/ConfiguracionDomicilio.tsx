@@ -1,5 +1,6 @@
 "use client";
 
+import { cargarConfigDomicilio } from "@/lib/domicilio/cargarConfigDomicilio";
 import type { ConfigDomicilio } from "@/lib/domicilio/tipos";
 import { getSupabaseBrowser } from "@/lib/supabase";
 import Link from "next/link";
@@ -15,30 +16,14 @@ export function ConfiguracionDomicilio() {
   const [mensaje, setMensaje] = useState<string | null>(null);
 
   const cargar = useCallback(async () => {
-    const { data, error: fetchError } = await supabase
-      .from("config_domicilio")
-      .select(
-        "recibiendo_pedidos, horario_tienda_texto, costo_envio, pedido_minimo, tiempo_base_min, codigos_postales",
-      )
-      .eq("id", 1)
-      .maybeSingle();
+    const { config: cfg, error: fetchError } = await cargarConfigDomicilio(supabase);
 
     setCargando(false);
-    if (fetchError || !data) {
+    if (fetchError || !cfg) {
       setError(fetchError?.message ?? "No se encontró la configuración.");
       return;
     }
 
-    const cfg: ConfigDomicilio = {
-      recibiendo_pedidos: data.recibiendo_pedidos,
-      horario_tienda_texto:
-        (data.horario_tienda_texto as string | null)?.trim() ||
-        "de 9:00 a 21:00, todos los días",
-      costo_envio: data.costo_envio == null ? null : Number(data.costo_envio),
-      pedido_minimo: data.pedido_minimo == null ? null : Number(data.pedido_minimo),
-      tiempo_base_min: data.tiempo_base_min,
-      codigos_postales: data.codigos_postales ?? [],
-    };
     setForm(cfg);
     setCodigosTexto(cfg.codigos_postales.join("\n"));
   }, [supabase]);

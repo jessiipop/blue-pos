@@ -10,6 +10,7 @@ import {
   tarjetaClara,
 } from "@/components/hoja-lenta/classes";
 import { TiendaCerradaPedidosEnLinea } from "@/components/tienda/TiendaCerradaPedidosEnLinea";
+import { cargarConfigDomicilio } from "@/lib/domicilio/cargarConfigDomicilio";
 import type { ConfigDomicilio } from "@/lib/domicilio/tipos";
 import { formatoMoneda } from "@/lib/domicilio/formato";
 import { usePedidosEnLineaTienda } from "@/lib/tienda/usePedidosEnLineaTienda";
@@ -45,15 +46,9 @@ export function CheckoutTienda() {
 
   const cargarConfig = useCallback(async () => {
     if (!supabase) return;
-    const { data } = await supabase
-      .from("config_domicilio")
-      .select(
-        "recibiendo_pedidos, horario_tienda_texto, costo_envio, pedido_minimo, tiempo_base_min, codigos_postales",
-      )
-      .eq("id", 1)
-      .maybeSingle();
-    if (data) {
-      setConfig(data as ConfigDomicilio);
+    const { config: cfg } = await cargarConfigDomicilio(supabase);
+    if (cfg) {
+      setConfig(cfg);
     }
   }, [supabase]);
 

@@ -9,6 +9,8 @@ import {
   cargarPedidosActivosTablero,
   cargarPedidosTerminadosTablero,
 } from "@/lib/domicilio/cargarPedidosTablero";
+import { actualizarRecibiendoPedidos } from "@/lib/domicilio/actualizarRecibiendoPedidos";
+import { cargarConfigDomicilio } from "@/lib/domicilio/cargarConfigDomicilio";
 import { crearPedidoPruebaDomicilio } from "@/lib/domicilio/crearPedidoPrueba";
 import { folioDomicilioVisible } from "@/lib/domicilio/formato";
 import type { ConfigDomicilio, EstadoPedidoDomicilio, PedidoDomicilioFila } from "@/lib/domicilio/tipos";
@@ -95,6 +97,8 @@ export function TableroDomicilio({ session }: { session: Session }) {
   const supabase = getSupabaseBrowser()!;
   const { rol } = usePerfilRol();
   const esAdmin = rol === ROL_ADMINISTRADOR;
+  const puedeTogglePedidosEnLinea =
+    rol === ROL_MESERO || rol === ROL_ADMINISTRADOR;
 
   const [pestaña, setPestaña] = useState<"tablero" | "terminados">("tablero");
   const [pedidos, setPedidos] = useState<PedidoDomicilioFila[]>([]);
@@ -119,29 +123,12 @@ export function TableroDomicilio({ session }: { session: Session }) {
   const esDev = process.env.NODE_ENV === "development";
 
   const cargarConfig = useCallback(async () => {
-    const { data, error: cfgError } = await supabase
-      .from("config_domicilio")
-      .select(
-        "recibiendo_pedidos, horario_tienda_texto, costo_envio, pedido_minimo, tiempo_base_min, codigos_postales",
-      )
-      .eq("id", 1)
-      .maybeSingle();
-
-    if (cfgError) {
-      setError(cfgError.message);
-      return;
+    const { config: cfg, error: cfgError } = await cargarConfigDomicilio(supabase);
+    if (cfg) {
+      setConfig(cfg);
     }
-    if (data) {
-      setConfig({
-        recibiendo_pedidos: data.recibiendo_pedidos,
-        horario_tienda_texto:
-          (data.horario_tienda_texto as string | null)?.trim() ||
-          "de 9:00 a 21:00, todos los días",
-        costo_envio: data.costo_envio == null ? null : Number(data.costo_envio),
-        pedido_minimo: data.pedido_minimo == null ? null : Number(data.pedido_minimo),
-        tiempo_base_min: data.tiempo_base_min,
-        codigos_postales: data.codigos_postales ?? [],
-      });
+    if (cfgError && !cfg) {
+      setError(cfgError.message);
     }
   }, [supabase]);
 
@@ -214,21 +201,31 @@ export function TableroDomicilio({ session }: { session: Session }) {
   }, [nuevosCount]);
 
   async function toggleRecibiendo() {
-    if (!esAdmin || !config) return;
+    if (!puedeTogglePedidosEnLinea) return;
     setCambiandoRecibir(true);
     setError(null);
-    const siguiente = !config.recibiendo_pedidos;
-    const { error: upError } = await supabase
-      .from("config_domicilio")
-      .update({ recibiendo_pedidos: siguiente })
-      .eq("id", 1);
+
+    let base = config;
+    if (!base) {
+      const { config: cfg, error: cfgError } = await cargarConfigDomicilio(supabase);
+      if (cfgError || !cfg) {
+        setCambiandoRecibir(false);
+        setError(cfgError?.message ?? "No se pudo leer la configuración.");
+        return;
+      }
+      base = cfg;
+      setConfig(cfg);
+    }
+
+    const siguiente = !base.recibiendo_pedidos;
+    const { error: upError } = await actualizarRecibiendoPedidos(supabase, siguiente);
 
     setCambiandoRecibir(false);
     if (upError) {
       setError(upError.message);
       return;
     }
-    setConfig({ ...config, recibiendo_pedidos: siguiente });
+    setConfig({ ...base, recibiendo_pedidos: siguiente });
     setMensaje(
       siguiente
         ? "La tienda en línea ya acepta pedidos."
@@ -286,7 +283,7 @@ export function TableroDomicilio({ session }: { session: Session }) {
       <button
         type="button"
         aria-pressed={recibiendo}
-        disabled={!esAdmin || cambiandoRecibir || !config}
+        disabled={!puedeTogglePedidosEnLinea || cambiandoRecibir}
         onClick={() => void toggleRecibiendo()}
         className={`${btnContornoOscuro} min-h-[48px] gap-3 pl-[18px] pr-1.5 text-[14px] disabled:opacity-70`}
       >

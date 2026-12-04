@@ -1,9 +1,7 @@
 "use client";
 
-import {
-  HORARIO_TIENDA_PREDETERMINADO,
-  type ConfigDomicilio,
-} from "@/lib/domicilio/tipos";
+import { cargarConfigDomicilio } from "@/lib/domicilio/cargarConfigDomicilio";
+import { HORARIO_TIENDA_PREDETERMINADO } from "@/lib/domicilio/tipos";
 import { getSupabaseBrowser } from "@/lib/supabase";
 import { useCallback, useEffect, useState } from "react";
 
@@ -33,22 +31,12 @@ export function usePedidosEnLineaTienda(): Estado {
       return;
     }
 
-    const { data } = await supabase
-      .from("config_domicilio")
-      .select("recibiendo_pedidos, horario_tienda_texto")
-      .eq("id", 1)
-      .maybeSingle();
-
-    const fila = data as Pick<
-      ConfigDomicilio,
-      "recibiendo_pedidos" | "horario_tienda_texto"
-    > | null;
+    const { config } = await cargarConfigDomicilio(supabase);
 
     setEstado({
       cargando: false,
-      recibiendoPedidos: fila?.recibiendo_pedidos ?? false,
-      horarioTienda:
-        fila?.horario_tienda_texto?.trim() || HORARIO_TIENDA_PREDETERMINADO,
+      recibiendoPedidos: config?.recibiendo_pedidos ?? false,
+      horarioTienda: config?.horario_tienda_texto ?? HORARIO_TIENDA_PREDETERMINADO,
     });
   }, [supabase]);
 
