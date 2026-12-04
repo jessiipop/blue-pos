@@ -1,4 +1,8 @@
 -- Incluir codigo_entrega en listas del tablero de cocina.
+-- Postgres no permite CREATE OR REPLACE si cambia el tipo de retorno (OUT).
+
+drop function if exists public.pedidos_domicilio_lista_activos();
+drop function if exists public.pedidos_domicilio_lista_terminados_hoy();
 
 create or replace function public.pedidos_domicilio_lista_activos()
 returns table (
@@ -165,3 +169,8 @@ as $$
     and pd.created_at >= date_trunc('day', now() at time zone 'utc')
   order by pd.created_at desc;
 $$;
+
+grant execute on function public.pedidos_domicilio_lista_activos() to authenticated;
+grant execute on function public.pedidos_domicilio_lista_terminados_hoy() to authenticated;
+revoke execute on function public.pedidos_domicilio_lista_activos() from anon;
+revoke execute on function public.pedidos_domicilio_lista_terminados_hoy() from anon;
